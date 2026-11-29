@@ -3,6 +3,7 @@
 IP HomeKit only: no cloud endpoints, listening web server, Bluetooth, or credential files.
 """
 import asyncio
+import access_sharing
 import json
 import logging
 import math
@@ -227,7 +228,40 @@ class Bridge:
         command = request.get("command")
         if command == "hello":
             return {"version": 1, "transport": "HomeKit over local Wi-Fi"}
+        if command == "make_access_request":
+            pending = access_sharing.create_pending(request.get("name", ""))
+            return {"pending": pending, "fingerprint": access_sharing.fingerprint(pending["request"])}
+        if command == "inspect_access_request":
+            value = access_sharing.validate_request(request.get("request"))
+            return {"fingerprint": access_sharing.fingerprint(value)}
+        if command == "inspect_access_approval":
+            access_sharing.pairing_for_approval(request.get("approval"), request.get("pending"))
+            return {"fingerprint": access_sharing.fingerprint(request["approval"])}
         await self.start()
+        if command in {"authorize_mac", "revoke_mac"}:
+            if self.pairing is None:
+                raise ValueError("Reconnect before managing Mac access.")
+            expected = request.get("accessoryID")
+            if not isinstance(expected, str) or not expected:
+                raise ValueError("An accessory identity is required.")
+            if command == "authorize_mac":
+                approval = await access_sharing.authorize(self.pairing, request.get("request"), expected)
+                return {"approval": approval, "fingerprint": access_sharing.fingerprint(approval)}
+            return await access_sharing.revoke(self.pairing, request.get("request"), expected)
+        if command == "accept_mac_approval":
+            if self.pairing is not None:
+                raise ValueError("This Mac is already connected. Its pairing will not be replaced.")
+            data = access_sharing.pairing_for_approval(request.get("approval"), request.get("pending"))
+            data["EcobeeLocalAccess"] = "user"
+            self.pairing = self.controller.load_pairing("thermostat", data)
+            try:
+                snapshot = await self.snapshot()
+                if not snapshot["thermostats"]:
+                    raise ValueError("The approved accessory exposes no thermostat.")
+            except Exception:
+                await self.close()
+                raise
+            return {"pairing": data, "snapshot": snapshot}
         if command == "discover":
             await asyncio.sleep(6)
             devices = []
@@ -322,6 +356,11 @@ class Bridge:
         if command == "unpair":
             if self.pairing is None:
                 raise ValueError("Reconnect before removing the pairing.")
+            if self.pairing.pairing_data.get("EcobeeLocalAccess") == "user":
+                raise ValueError("Ask the authorizing Mac to revoke this Mac, then use Forget this Mac locally.")
+            rows = await self.pairing.list_pairings()
+            if len(rows) > 1:
+                raise ValueError("Other controllers still use this thermostat. Revoke their access before removing the original administrator pairing.")
             result = await self.pairing.remove_pairing(self.pairing.pairing_data["iOSPairingId"])
             if result is not True:
                 raise ValueError("The thermostat did not confirm that pairing was removed.")
@@ -331,14 +370,18 @@ class Bridge:
         raise ValueError("Unknown command.")
 
     async def close(self):
-        if self.pairing:
-            await self.pairing.close()
-        if self.controller:
-            await self.controller.async_stop()
-        if self.browser:
-            await self.browser.async_cancel()
-        if self.zc:
-            await self.zc.async_close()
+        # A revoked identity can re-raise its authentication error during close.
+        # Release every resource anyway, and make repeated close calls harmless.
+        resources = [(self.pairing, 'close'), (self.controller, 'async_stop'),
+                     (self.browser, 'async_cancel'), (self.zc, 'async_close')]
+        self.pairing = self.controller = self.browser = self.zc = None
+        self.finish_pairing = None
+        for resource, method in resources:
+            if resource is not None:
+                try:
+                    await getattr(resource, method)()
+                except Exception:
+                    pass  # The original command failure is reported by the caller.
 
 def safe_error(error, command):
     if isinstance(error, ValueError):
@@ -352,7 +395,7 @@ def safe_error(error, command):
         message = "The thermostat could not be reached. Check the same local network and macOS Local Network permission."
     else:
         message = f"Local connection failed ({name}). Retry discovery or reconnect."
-    if command in {"write", "test_fan_deadline"}:
+    if command in {"write", "test_fan_deadline", "authorize_mac", "revoke_mac"}:
         message += " A change may have reached the thermostat. Refresh before trying again."
     return message
 

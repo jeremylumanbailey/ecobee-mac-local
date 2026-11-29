@@ -14,6 +14,7 @@ import LocalCore
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .newItem) {
+                Button("Authorize another Mac…") { Task { await model.openMacAccess() } }.disabled(model.busy || model.demo)
                 Button("Refresh Thermostat") { Task { await model.refresh() } }
                     .keyboardShortcut("r").disabled(model.busy || model.snapshot == nil)
                 Button("Inspect Fan Timer Capabilities…") { Task { await model.inspectFanTimer() } }

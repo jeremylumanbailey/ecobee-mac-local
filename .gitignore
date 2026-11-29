@@ -80,3 +80,7 @@ credentials*.json
 .DS_Store
 ._*
 .AppleDouble/
+
+# User-specific cross-Mac authorization exports (public keys and LAN metadata).
+*.ecobee-request.json
+*.ecobee-approval.json

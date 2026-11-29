@@ -29,6 +29,20 @@ import LocalCore
     var unit: DisplayUnit { DisplayUnit(rawValue: unitRaw) ?? .fahrenheit }
     let helper: any HelperRequesting
     private let discovery: any ThermostatDiscovering
+    @Published var showMacAccess = false
+    @Published private(set) var accessState = AccessSharingState()
+    @Published private(set) var accessLoaded = false
+    @Published private(set) var requestFingerprint: String?
+    @Published private(set) var reviewedRequest: AccessRequest?
+    @Published private(set) var reviewedRequestFingerprint: String?
+    @Published private(set) var reviewedApproval: AccessApproval?
+    @Published private(set) var reviewedApprovalFingerprint: String?
+    private let sharingStore: any PairingStoring
+    var isAuthorizedMac: Bool {
+        guard let data = pairingData,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
+        return object["EcobeeLocalAccess"] as? String == "user"
+    }
     private let store: any PairingStoring
     private let preferences: UserDefaults
     private let now: () -> Date
@@ -36,12 +50,12 @@ import LocalCore
     private let arguments: [String]
 
     init(helper: (any HelperRequesting)? = nil, discovery: (any ThermostatDiscovering)? = nil,
-         store: any PairingStoring = PairingStore(), preferences: UserDefaults = .standard,
+         store: any PairingStoring = PairingStore(), sharingStore: any PairingStoring = PairingStore(service: "local.ecobee.mac.access-sharing.v1"), preferences: UserDefaults = .standard,
          now: @escaping () -> Date = { Date() }, automaticTasks: Bool = true,
          arguments: [String] = ProcessInfo.processInfo.arguments) {
         self.helper = helper ?? HelperConnection()
         self.discovery = discovery ?? BonjourDiscovery()
-        self.store = store; self.preferences = preferences; self.now = now
+        self.store = store; self.sharingStore = sharingStore; self.preferences = preferences; self.now = now
         self.automaticTasks = automaticTasks; self.arguments = arguments
         unitRaw = preferences.string(forKey: "temperatureUnit") ?? DisplayUnit.fahrenheit.rawValue
     }
@@ -318,6 +332,121 @@ import LocalCore
                 timerTrialMessage = "The deadline test could not be confirmed: \(error.localizedDescription)"
                 throw error
             }
+        }
+    }
+
+    func openMacAccess() async {
+        showMacAccess = true
+        await perform {
+            accessLoaded = false
+            if let data = try sharingStore.load() {
+                guard data.count <= 512_000 else { throw AppFailure("Saved access data is too large.") }
+                accessState = try JSONDecoder().decode(AccessSharingState.self, from: data)
+            } else { accessState = AccessSharingState() }
+            accessLoaded = true
+            if let pending = accessState.pending {
+                let result = try await helper.request("inspect_access_request", ["request": try AccessFiles.object(pending.request)])
+                requestFingerprint = result["fingerprint"] as? String
+            }
+        }
+    }
+    private func persistAccess(_ state: AccessSharingState) throws {
+        let data = try JSONEncoder().encode(state)
+        guard data.count <= 512_000 else { throw AppFailure("Too many access records. Revoke unused Macs first.") }
+        try sharingStore.save(data)
+        accessState = state
+    }
+    func createAccessRequest(name: String) async {
+        await perform {
+            guard accessLoaded, !paired, !demo, accessState.pending == nil else { throw AppFailure("Create a request on an unpaired Mac with no pending request.") }
+            let result = try await helper.request("make_access_request", ["name": name])
+            guard let raw = result["pending"] else { throw AppFailure("No access request was created.") }
+            let pending = try decode(PendingAccess.self, raw)
+            var state = accessState; state.pending = pending
+            try persistAccess(state) // Private key must be saved before a request can be exported.
+            requestFingerprint = result["fingerprint"] as? String
+            notice = "Request saved securely. Export it and compare its code on the authorizing Mac."
+        }
+    }
+    func reviewAccessRequest(_ request: AccessRequest) async {
+        await perform {
+            reviewedRequest = nil; reviewedRequestFingerprint = nil
+            let result = try await helper.request("inspect_access_request", ["request": try AccessFiles.object(request)])
+            reviewedRequest = request; reviewedRequestFingerprint = result["fingerprint"] as? String
+        }
+    }
+    func authorizeMac(_ request: AccessRequest) async {
+        await perform {
+            guard accessLoaded, connected, paired, !demo, !isAuthorizedMac, !hasUnsavedPairing,
+                  let accessoryID else { throw AppFailure("Connect using the original administrator Mac before authorizing access.") }
+            var state = accessState
+            if let existing = state.grants.first(where: { $0.id == request.controllerID }) {
+                guard existing.request == request, existing.accessoryID == accessoryID else { throw AppFailure("That request conflicts with an existing access record.") }
+            } else {
+                guard state.grants.count < 32 else { throw AppFailure("Revoke unused Macs before adding more access records.") }
+                state.grants.append(MacAccessGrant(request: request, accessoryID: accessoryID))
+                try persistAccess(state) // Journal intent BEFORE granting access, including uncertain writes.
+            }
+            let result = try await helper.request("authorize_mac", ["request": try AccessFiles.object(request), "accessoryID": accessoryID])
+            guard let raw = result["approval"], let index = state.grants.firstIndex(where: { $0.id == request.controllerID }) else { throw AppFailure("Approval could not be saved. Use Check / Finish for this request.") }
+            state.grants[index].approval = try decode(AccessApproval.self, raw)
+            state.grants[index].fingerprint = result["fingerprint"] as? String
+            try persistAccess(state)
+            reviewedRequest = nil; reviewedRequestFingerprint = nil
+            notice = "Access confirmed. Export the approval and compare its code on the new Mac."
+        }
+    }
+    func revokeMac(_ grant: MacAccessGrant) async {
+        await perform {
+            guard accessLoaded, connected, !demo, !hasUnsavedPairing, !isAuthorizedMac,
+                  accessoryID == grant.accessoryID else { throw AppFailure("Connect to this record’s thermostat using the administrator Mac.") }
+            let result = try await helper.request("revoke_mac", ["request": try AccessFiles.object(grant.request), "accessoryID": grant.accessoryID])
+            guard result["revoked"] as? Bool == true else { throw AppFailure("Revocation was not confirmed.") }
+            var state = accessState; state.grants.removeAll { $0.id == grant.id }
+            try persistAccess(state)
+            notice = "That Mac’s access has been revoked. This Mac’s pairing is unchanged."
+        }
+    }
+    func reviewAccessApproval(_ approval: AccessApproval) async {
+        await perform {
+            reviewedApproval = nil; reviewedApprovalFingerprint = nil
+            guard !paired, !demo, let pending = accessState.pending else { throw AppFailure("Create the request on this unpaired Mac first.") }
+            let result = try await helper.request("inspect_access_approval", ["approval": try AccessFiles.object(approval), "pending": try AccessFiles.object(pending)])
+            reviewedApproval = approval; reviewedApprovalFingerprint = result["fingerprint"] as? String
+        }
+    }
+    func acceptAccessApproval() async {
+        await perform {
+            guard accessLoaded, !paired, !demo, let pending = accessState.pending, let approval = reviewedApproval else { throw AppFailure("Review this Mac’s approval first.") }
+            let result = try await helper.request("accept_mac_approval", ["approval": try AccessFiles.object(approval), "pending": try AccessFiles.object(pending)])
+            guard let raw = result["pairing"] else { throw AppFailure("No authenticated pairing was returned.") }
+            pairingData = try JSONSerialization.data(withJSONObject: raw)
+            paired = true; hasUnsavedPairing = true
+            try savePairing()
+            try accept(result)
+            var state = accessState; state.pending = nil
+            try persistAccess(state)
+            reviewedApproval = nil; reviewedApprovalFingerprint = nil; requestFingerprint = nil
+            notice = "This Mac is connected using its own saved credentials."
+        }
+    }
+    func discardAccessRequest() async {
+        await perform {
+            guard accessLoaded else { throw AppFailure("Load saved access data first.") }
+            var state = accessState; state.pending = nil
+            try persistAccess(state)
+            requestFingerprint = nil; reviewedApproval = nil; reviewedApprovalFingerprint = nil
+            notice = "Pending request discarded locally. If it was approved, revoke it on the authorizing Mac."
+        }
+    }
+    func forgetAuthorizedMac() async {
+        await perform {
+            guard isAuthorizedMac, fanRun == nil else { throw AppFailure("Only an authorized Mac with no pending fan timer can use local forgetting.") }
+            try store.delete()
+            helper.stop(); pairingData = nil; paired = false; connected = false; hasUnsavedPairing = false
+            snapshot = nil; lastUpdated = nil; fanFeedback = nil
+            preferences.removeObject(forKey: snapshotCacheKey)
+            notice = "Local pairing forgotten. The administrator Mac must revoke this Mac to remove its thermostat permission."
         }
     }
 

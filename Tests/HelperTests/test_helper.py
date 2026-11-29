@@ -1,4 +1,5 @@
 import asyncio
+import sys
 import copy
 import importlib.util
 import math
@@ -7,6 +8,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 path = Path(__file__).parents[2] / "helper" / "hap_helper.py"
+sys.path.insert(0, str(path.parent))
 spec = importlib.util.spec_from_file_location("hap_helper", path)
 helper = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(helper)

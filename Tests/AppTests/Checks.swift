@@ -52,10 +52,12 @@ private final class FakeTime { var date = Date(timeIntervalSince1970: 1_800_000_
     let discovery = FakeDiscovery()
     let store = FakeStore()
     let clock = FakeTime()
+    let sharingStore = FakeStore()
     let model: AppModel
     init(arguments: [String] = []) {
         preferences = UserDefaults(suiteName: suite)!
-        model = AppModel(helper: helper, discovery: discovery, store: store, preferences: preferences,
+        sharingStore.data = nil
+        model = AppModel(helper: helper, discovery: discovery, store: store, sharingStore: sharingStore, preferences: preferences,
                          now: { [clock] in clock.date }, automaticTasks: false, arguments: arguments)
     }
     func cleanup() { helper.handler = nil; preferences.removePersistentDomain(forName: suite) }
@@ -314,6 +316,7 @@ private final class FakeBrowser: NetServiceBrowser {
         }
         try keychainTests()
         try await discoveryTests()
+        try await accessSharingTests()
         await transportTests()
         print("\(checks) app/adapter checks passed.")
     }
@@ -411,6 +414,105 @@ private final class FakeBrowser: NetServiceBrowser {
             discovery.netServiceBrowser(browser, didNotSearch: [:])
             await rejects("Bonjour search failure resolves caller with an error") { _ = try await pending.value }
             check(browser.stopped && browser.delegate == nil, "Failed discovery also releases browser")
+        }
+    }
+
+    static func accessSharingTests() async throws {
+        let request = AccessRequest(version: 1, kind: "ecobee-access-request", controllerID: "synthetic-controller", publicKey: "public-fixture", nonce: "nonce-fixture", name: "Test Mac", signature: "signature-fixture")
+        let pending = PendingAccess(request: request, privateKey: "PRIVATE_TEST_FIXTURE")
+        let approval = AccessApproval(version: 1, kind: "ecobee-access-approval", request: request, accessoryID: "fixture-accessory", accessoryPublicKey: "public-accessory-fixture", address: "192.168.1.9", port: 12345)
+        let grant = MacAccessGrant(request: request, accessoryID: "fixture-accessory", approval: approval, fingerprint: "code")
+        let pendingObject = try AccessFiles.object(pending)
+        let approvalObject = try AccessFiles.object(approval)
+        for data in [try AccessFiles.encode(request), try AccessFiles.encode(approval)] {
+            check(!String(decoding: data, as: UTF8.self).contains(pending.privateKey), "Public export excludes private keys")
+        }
+        await rejects("Oversized access files rejected") { _ = try AccessFiles.decode(AccessRequest.self, Data(repeating: 32, count: AccessFiles.maximumBytes + 1)) }
+        await rejects("Malformed access files rejected") { _ = try AccessFiles.decode(AccessRequest.self, Data("{}".utf8)) }
+        do {
+            let f = Fixture(); defer { f.cleanup() }; f.store.data = nil
+            await f.model.start(); await f.model.openMacAccess()
+            f.helper.handler = { _, _ in ["pending": pendingObject, "fingerprint": "request-code"] }
+            f.sharingStore.failSave = true
+            await f.model.createAccessRequest(name: "Test Mac")
+            check(f.model.accessState.pending == nil && f.model.error != nil, "Request cannot be exported before its key is saved")
+            f.sharingStore.failSave = false
+            await f.model.createAccessRequest(name: "Test Mac")
+            check(f.model.accessState.pending?.request == request && f.sharingStore.data != nil, "Request key persists before public request becomes available")
+            f.helper.handler = { command, _ in
+                if command == "accept_mac_approval" {
+                    var result = reply(); result["pairing"] = ["Connection": "IP", "AccessoryPairingID": "fixture-accessory", "EcobeeLocalAccess": "user"]
+                    return result
+                }
+                return ["fingerprint": "approval-code"]
+            }
+            await f.model.reviewAccessApproval(approval)
+            await f.model.acceptAccessApproval()
+            check(f.model.paired && f.model.connected && f.model.isAuthorizedMac && !f.model.hasUnsavedPairing, "Approval authenticates and saves a separate regular-user pairing")
+            check(f.model.accessState.pending == nil && f.model.reviewedApproval == nil, "Successful acceptance clears pending credential copy")
+            let count = f.helper.calls.count
+            await f.model.authorizeMac(request)
+            check(f.helper.calls.count == count, "Authorized user Mac cannot grant access")
+            await f.model.acceptAccessApproval()
+            check(f.helper.calls.count == count, "Approval cannot overwrite an existing pairing")
+            await f.model.forgetAuthorizedMac()
+            check(!f.model.paired && !f.model.connected && f.store.data == nil && f.helper.stopped, "Authorized Mac can forget locally without remote removal")
+            check(!f.helper.calls.contains { $0.0 == "unpair" }, "Local forgetting never removes an administrator")
+        }
+        do {
+            let f = Fixture(); defer { f.cleanup() }
+            await f.model.start(); await f.model.openMacAccess()
+            f.sharingStore.failSave = true
+            let count = f.helper.calls.count
+            await f.model.authorizeMac(request)
+            check(f.helper.calls.count == count && f.model.accessState.grants.isEmpty, "Grant is blocked when its recovery journal cannot be saved")
+            f.sharingStore.failSave = false
+            f.helper.handler = { command, _ in
+                check(command == "authorize_mac" && f.model.accessState.grants.count == 1, "Grant intent is journaled before network mutation")
+                throw AppFailure("Uncertain write fixture")
+            }
+            await f.model.authorizeMac(request)
+            check(f.model.accessState.grants.count == 1 && f.model.accessState.grants[0].approval == nil, "Uncertain grant remains available for recovery or revocation")
+            check(f.store.saves == 0 && f.store.data == pairingFixture, "Authorizing never modifies original pairing storage")
+            f.helper.handler = { _, _ in ["approval": approvalObject, "fingerprint": "approval-code"] }
+            await f.model.authorizeMac(request)
+            check(f.model.accessState.grants.count == 1 && f.model.accessState.grants[0].approval != nil, "Check / Finish completes the same recorded identity")
+            f.helper.handler = { _, _ in ["revoked": false] }
+            await f.model.revokeMac(grant)
+            check(f.model.accessState.grants.count == 1, "Unconfirmed revocation retains its recovery record")
+            f.helper.handler = { _, _ in ["revoked": true] }; f.sharingStore.failSave = true
+            await f.model.revokeMac(grant)
+            check(f.model.accessState.grants.count == 1 && f.model.error != nil, "Failed cleanup persistence retains a retryable record")
+            f.sharingStore.failSave = false; await f.model.revokeMac(grant)
+            check(f.model.accessState.grants.isEmpty && f.store.data == pairingFixture, "Confirmed revocation removes only the additional Mac record")
+        }
+        do {
+            let f = Fixture(); defer { f.cleanup() }; f.store.data = nil
+            f.sharingStore.data = try JSONEncoder().encode(AccessSharingState(pending: pending))
+            f.helper.handler = { command, _ in
+                if command == "accept_mac_approval" {
+                    var result = reply(); result["pairing"] = ["Connection":"IP", "AccessoryPairingID":"fixture-accessory", "EcobeeLocalAccess":"user"]; return result
+                }
+                if command == "connect" { return reply() }
+                return ["fingerprint":"restored-code"]
+            }
+            await f.model.start(); await f.model.openMacAccess()
+            check(f.model.accessState.pending?.request == request && f.model.requestFingerprint == "restored-code", "Restart restores the same pending request and code")
+            await f.model.reviewAccessApproval(approval); f.store.failSave = true
+            await f.model.acceptAccessApproval()
+            check(f.model.hasUnsavedPairing && !f.model.canControl && f.model.accessState.pending != nil, "Failed pairing save keeps pending recovery key and disables controls")
+            f.store.failSave = false; f.model.retrySave()
+            await f.model.reconnect()
+            check(!f.model.hasUnsavedPairing && f.model.connected, "Authenticated approval can recover from Keychain save failure")
+            await f.model.discardAccessRequest()
+            check(f.model.accessState.pending == nil && f.model.paired, "Discard completed request leaves saved pairing intact")
+        }
+        do {
+            let f = Fixture(); defer { f.cleanup() }; f.sharingStore.failLoad = true
+            await f.model.openMacAccess()
+            check(!f.model.accessLoaded && f.model.error != nil, "Keychain cancellation does not expose a replacement state")
+            await f.model.createAccessRequest(name: "Test")
+            check(f.helper.calls.isEmpty, "Failed access loading prevents key replacement")
         }
     }
 

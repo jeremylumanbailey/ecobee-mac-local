@@ -142,3 +142,15 @@ These are line-coverage figures, not branch coverage or a guarantee of correctne
 
 - Rebuilt both the application and helper from current source. ARM64 architectures and strict ad-hoc signature verification passed, and the standalone bundled helper answered its hello handshake. Sandbox restrictions initially blocked `dsymutil`; the authorized build retry completed successfully.
 - Shell syntax and Git whitespace checks passed. The build is in `dist/Ecobee Local.app`; the running/installed app was not replaced. No live thermostat commands or real Keychain operations were performed by this test run.
+
+
+## Authorize another Mac — November 28, 2026
+
+- 110 LocalCore checks, 132 app/adapter checks, and 95 Python tests passed. The new authorization helper measured 99.0% statement coverage; aggregate instrumented Swift line coverage was 93.80%. These percentages do not include SwiftUI rendering or hardware behavior.
+- The native ARM64 app and freshly bundled helper compiled successfully; strict ad-hoc signature verification passed. No developer membership or Apple Home entitlement was used.
+- Production helper routes were exercised live against the user's Smart Thermostat Essential: create and validate a signed public request, authorize a distinct non-admin identity, repeat completion of the same request without duplication, validate its approval, independently authenticate and read thermostat data, revoke that exact identity, and verify it can no longer read.
+- The original controller list was restored exactly, the original administrator reconnected through a fresh transport and read temperature, and the scoped Swift reader confirmed the original Keychain bytes were unchanged. The final acceptance probe exited 0 with no cleanup marker remaining. No HVAC, temperature, fan, schedule, or other accessory-setting write was sent.
+- Initial acceptance runs exposed shutdown errors after revocation, including an unnecessary repeated close in the harness and an authentication exception re-raised by the library during shutdown. The helper now releases all resources even if one transport close fails, and failed approval authentication clears the failed session. A regression test covers this behavior; the complete suite and live probe passed after correction.
+- Native UI source compiles. An isolated UI preview with synthetic data was built and launched, but the computer-use connector failed before it could return a screenshot or accessibility state. Visual interaction verification remains outstanding; no claim of a successful visual walkthrough is made.
+- The live test used two independent controller identities on one physical Mac. File exchange and Keychain persistence logic have fixture coverage; a two-physical-Mac user trial and additional thermostat models remain unverified. No private keys were exported or committed.
+- The existing v0.1.0-testing DMG is unchanged and does not contain this feature. Building current main produces the updated app; this change is not a new release publication.

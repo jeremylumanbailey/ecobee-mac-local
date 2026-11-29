@@ -29,6 +29,12 @@ Requires **macOS 26 or later and an Apple Silicon Mac (M1 or later)**, plus a co
 
 No iPhone, Apple TV, HomePod, Apple Home setup, paid developer account, or Home Assistant installation is required. Your Android Ecobee app remains usable.
 
+## Authorize another Mac
+
+The current source adds **File → Authorize another Mac…** to share control from an already connected administrator Mac. The new Mac creates its own Keychain credentials; you exchange public request/approval files, compare verification codes, and explicitly approve access. The original pairing stays intact, and the administrator can revoke an additional Mac later.
+
+See the [setup and recovery guide](docs/AUTHORIZE-ANOTHER-MAC.md). This works with a direct Ecobee Local administrator pairing, not an accessory paired only through Apple Home. **The existing 0.1.0 testing DMG does not include this feature yet.**
+
 ## Features and limits
 
 - Current temperature, humidity, HVAC mode and operating state.
@@ -78,7 +84,7 @@ The Swift checks are a standalone executable so they also run with Command Line 
 
 The tests cover temperature commands, cached startup, control availability, pairing persistence failures, reconnects, fan deadlines and feedback, Bonjour discovery, pipe protocol failures, helper command validation, and packaging safeguards. Test fixtures replace Keychain, discovery, thermostat communication, clock, and app preferences. Pipe tests run a synthetic helper; packaging tests stub signing and disk-image tools. No test pairs with or sends commands to a real thermostat, accesses saved pairing keys, or changes normal app preferences.
 
-Coverage is **not 100% of the entire application**. The Swift report covers `LocalCore`, `AppModel`, and the native adapters; it excludes `ContentView.swift` and `EcobeeMacApp.swift` (SwiftUI rendering and app entry). Draft-temperature logic and control gating have been extracted into tested production code. Background task scheduling, actual Keychain authorization, real Bonjour/HomeKit communication, UI animations/accessibility, and Apple signing/notarization still need integration or manual validation. The build script is checked by building the ARM64 app; shell scripts do not have line-coverage percentages. See `TEST-RESULTS.md` for measured results and remaining limitations.
+Coverage is **not 100% of the entire application**. The Swift report covers `LocalCore`, `AppModel`, and the native adapters; it excludes `ContentView.swift`, `MacAccessView.swift`, and `EcobeeMacApp.swift` (SwiftUI rendering and app entry). Draft-temperature logic and control gating have been extracted into tested production code. Background task scheduling, actual Keychain authorization, real Bonjour/HomeKit communication, UI animations/accessibility, and Apple signing/notarization still need integration or manual validation. The build script is checked by building the ARM64 app; shell scripts do not have line-coverage percentages. See `TEST-RESULTS.md` for measured results and remaining limitations.
 
 This build is locally ad-hoc signed, not notarized for public distribution. Developer ID signing/notarization is separate from HomeKit pairing and is not needed for the local build workflow.
 
@@ -109,3 +115,7 @@ The user successfully paired the app with their Smart Thermostat Essential and r
 Commit `Sources/`, `helper/` (including `requirements.lock`), `Tests/`, `scripts/`, `Package.swift`, `Info.plist`, `AppIcon.icns`, `.gitignore`, and the Markdown documentation. Keep `Package.resolved` under version control if Swift dependencies are added later. The icon is intentionally included so a clean checkout builds without first generating artwork.
 
 The `.gitignore` excludes compiled apps, build directories, Python environments and caches, local VS Code/JetBrains settings, Xcode user state, temporary icon renders, logs, macOS metadata, pairing/credential exports, signing keys, and diagnostic/network captures. Credentials belong in Keychain; never add real pairing data or thermostat codes to source or test fixtures. Public environment templates such as `.env.example` remain eligible for version control and must contain placeholders only. Ignore rules do not detect secrets embedded in source files or remove already tracked files; review the staged diff before each commit.
+
+## Second-controller proof of concept
+
+The `feature/second-controller-poc` branch tests authorizing a temporary independent controller through an existing Ecobee Local administrator pairing, without Apple Home or a paid developer membership. The live authentication/read/cleanup test passed on November 28, 2026; the original controller list and Keychain pairing were preserved. This is a developer probe, not yet an app feature. See [test operations, results, and interrupted-test recovery](docs/SECOND-CONTROLLER-POC.md).

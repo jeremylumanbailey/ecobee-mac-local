@@ -63,6 +63,7 @@ struct ContentView: View {
         .background(canvas)
         .preferredColorScheme(.dark)
         .tint(mint)
+        .sheet(isPresented: $model.showMacAccess) { MacAccessView().environmentObject(model) }
         .sheet(isPresented: $model.showTimerDiagnostics) {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Fan timer capabilities").font(.title2.bold())
@@ -119,9 +120,10 @@ struct ContentView: View {
             Picker("Temperature", selection: $model.unitRaw) {
                 ForEach(DisplayUnit.allCases) { unit in Text(unit.symbol).tag(unit.rawValue) }
             }.pickerStyle(.segmented).accessibilityLabel("Temperature display unit")
+            Button("Authorize another Mac…") { Task { await model.openMacAccess() } }.disabled(model.busy || model.demo)
             if model.demo {
                 Button("Exit demo") { model.exitDemo() }.disabled(model.busy)
-            } else if model.paired {
+            } else if model.paired && !model.isAuthorizedMac {
                 Button("Remove pairing…") { confirmUnpair = true }
                     .disabled(model.busy || !model.connected || model.hasUnsavedPairing)
             }

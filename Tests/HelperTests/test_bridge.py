@@ -72,6 +72,7 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         self.pairing.put_characteristics = AsyncMock(return_value={})
         self.pairing.close = AsyncMock()
         self.pairing.remove_pairing = AsyncMock(return_value=True)
+        self.pairing.list_pairings = AsyncMock(return_value=[{'pairingId': 'synthetic-controller'}])
         self.pairing.pairing_data = {'iOSPairingId': 'synthetic-controller'}
 
     async def test_hello_does_not_start_network(self):

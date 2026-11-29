@@ -20,6 +20,7 @@ swiftc "${FLAGS[@]}" -emit-library -emit-module -module-name LocalCore \
 LINK=(-I "$BUILD" -L "$BUILD" -lLocalCore -Xlinker -rpath -Xlinker "$BUILD")
 swiftc "${FLAGS[@]}" "${LINK[@]}" "$PROJECT/Tests/LocalCoreTests/main.swift" -o "$BUILD/local-core-checks"
 swiftc "${FLAGS[@]}" "${LINK[@]}" -parse-as-library \
+    "$PROJECT/Sources/EcobeeMac/AccessSharing.swift" \
     "$PROJECT/Sources/EcobeeMac/AppDependencies.swift" \
     "$PROJECT/Sources/EcobeeMac/AppModel.swift" \
     "$PROJECT/Sources/EcobeeMac/BonjourDiscovery.swift" \

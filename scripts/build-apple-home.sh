@@ -3,7 +3,7 @@
 set -euo pipefail
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-BUILD="${ECOBEE_APPLE_HOME_BUILD_ROOT:-$PROJECT/.build-app/apple-home}"
+BUILD="${ECOBEE_APPLE_HOME_BUILD_ROOT:-$PROJECT/.build-app/apple-home.noindex}"
 CONFIGURATION="${ECOBEE_APPLE_HOME_CONFIGURATION:-Debug}"
 SIGNING=()
 case "${1:-}" in

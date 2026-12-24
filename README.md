@@ -89,7 +89,9 @@ bash scripts/build-app.sh
 bash scripts/test.sh
 ```
 
-Run these commands from the repository root. The build produces `dist/Ecobee Local.app`; temporary build files and its Python environment stay under `.build-app/`. The test runner uses that Python environment, or `ECOBEE_TEST_PYTHON` / `ECOBEE_BUILD_PYTHON` if set. It adds no test dependencies. You can run tests without rebuilding the app once the pinned helper dependencies are installed.
+Run these commands from the repository root. The build puts the app in `dist/Builds.noindex/Ecobee Local.app` to keep development copies out of Spotlight. To launch a test build directly, run `open "dist/Builds.noindex/Ecobee Local.app"`. Keep custom builds and backups inside `dist/Builds.noindex/` too, so Spotlight only finds the copy installed in Applications.
+
+Temporary build files and the Python environment stay under `.build-app/`. The test runner uses that Python environment, or `ECOBEE_TEST_PYTHON` / `ECOBEE_BUILD_PYTHON` if set. It adds no test dependencies. You can run tests without rebuilding the app once the pinned helper dependencies are installed.
 
 The Swift checks are a standalone executable so they also run with Command Line Tools, which do not include XCTest. `ECOBEE_BUILD_ROOT`, `ECOBEE_BUILD_PYTHON`, and `ECOBEE_APP_OUTPUT` can customize build paths. The build prefers the installed macOS 26.5 SDK; `ECOBEE_SDK` overrides it. This avoids a missing SwiftUI macro plugin in the installed macOS 27 Command Line Tools. For `swift run EcobeeMac`, set `ECOBEE_HELPER_PYTHON` and `ECOBEE_HELPER_SCRIPT` to absolute paths for the helper runtime and source file.
 

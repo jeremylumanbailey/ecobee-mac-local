@@ -50,13 +50,13 @@ bash scripts/build-apple-home.sh
 bash scripts/test.sh
 ```
 
-Output: `.build-app/apple-home/Build/Products/Debug-maccatalyst/Ecobee Apple Home.app`. Use the same bundle ID in Xcode and scripts. `ECOBEE_APPLE_HOME_CONFIGURATION`, `ECOBEE_APPLE_HOME_BUILD_ROOT`, and `DEVELOPER_DIR` override configuration, build location, and Xcode path.
+Output: `.build-app/apple-home.noindex/Build/Products/Debug-maccatalyst/Ecobee Apple Home.app`. Use the same bundle ID in Xcode and scripts. `ECOBEE_APPLE_HOME_CONFIGURATION`, `ECOBEE_APPLE_HOME_BUILD_ROOT`, and `DEVELOPER_DIR` override configuration, build location, and Xcode path.
 
 To include a **provisioned** companion in a new native build:
 
 ```sh
-ECOBEE_APPLE_HOME_APP="$PWD/.build-app/apple-home/Build/Products/Debug-maccatalyst/Ecobee Apple Home.app" \
-ECOBEE_APP_OUTPUT="$PWD/dist/apple-home-test/Ecobee Local.app" \
+ECOBEE_APPLE_HOME_APP="$PWD/.build-app/apple-home.noindex/Build/Products/Debug-maccatalyst/Ecobee Apple Home.app" \
+ECOBEE_APP_OUTPUT="$PWD/dist/Builds.noindex/apple-home-test/Ecobee Local.app" \
 bash scripts/build-app.sh
 ```
 

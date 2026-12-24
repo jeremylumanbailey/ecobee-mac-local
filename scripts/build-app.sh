@@ -2,7 +2,7 @@
 set -euo pipefail
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_ROOT="${ECOBEE_BUILD_ROOT:-$PROJECT/.build-app}"
-APP="${ECOBEE_APP_OUTPUT:-$PROJECT/dist/Ecobee Local.app}"
+APP="${ECOBEE_APP_OUTPUT:-$PROJECT/dist/Builds.noindex/Ecobee Local.app}"
 if [[ -e "$APP/Contents/Helpers/Ecobee Apple Home.app" ]]; then
     echo 'Output already contains an Apple Home companion. Choose a fresh ECOBEE_APP_OUTPUT to preserve its provisioning signature.' >&2
     exit 1

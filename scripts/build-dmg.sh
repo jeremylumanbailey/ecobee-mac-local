@@ -7,7 +7,7 @@ if [[ -n "${ECOBEE_DMG_APP:-}" ]]; then
     APP="$ECOBEE_DMG_APP"
 else
     bash "$PROJECT/scripts/build-app.sh"
-    APP="${ECOBEE_APP_OUTPUT:-$PROJECT/dist/Ecobee Local.app}"
+    APP="${ECOBEE_APP_OUTPUT:-$PROJECT/dist/Builds.noindex/Ecobee Local.app}"
 fi
 [[ -d "$APP" ]] || { echo "App bundle not found: $APP" >&2; exit 1; }
 codesign --verify --deep --strict "$APP"

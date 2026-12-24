@@ -83,7 +83,7 @@ public enum SystemIndicator: Equatable {
     }
 }
 
-public struct ControlMetadata: Codable {
+public struct ControlMetadata: Codable, Equatable {
     public let aid: Int
     public let iid: Int
     public let format: String
@@ -103,9 +103,13 @@ public enum DisplayUnit: String, CaseIterable, Identifiable {
     public var symbol: String { self == .celsius ? "°C" : "°F" }
     public func fromCelsius(_ value: Double) -> Double { self == .celsius ? value : value * 9 / 5 + 32 }
     public func toCelsius(_ value: Double) -> Double { self == .celsius ? value : (value - 32) * 5 / 9 }
+    func wholeDegrees(_ celsius: Double) -> Double {
+        let degrees = fromCelsius(celsius).rounded()
+        return degrees == 0 ? 0 : degrees
+    }
     public func text(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "—" }
-        return fromCelsius(value).formatted(.number.precision(.fractionLength(0...1))) + "°"
+        return wholeDegrees(value).formatted(.number.precision(.fractionLength(0))) + "°"
     }
 }
 public enum PreviewData {

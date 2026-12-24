@@ -63,6 +63,7 @@ struct ContentView: View {
         .background(canvas)
         .preferredColorScheme(.dark)
         .tint(mint)
+        .sheet(isPresented: $model.showComfortSettings, onDismiss: { model.closeComfortSettings() }) { ComfortSettingsView().environmentObject(model) }
         .sheet(isPresented: $model.showMacAccess) { MacAccessView().environmentObject(model) }
         .sheet(isPresented: $model.showTimerDiagnostics) {
             VStack(alignment: .leading, spacing: 16) {
@@ -120,6 +121,7 @@ struct ContentView: View {
             Picker("Temperature", selection: $model.unitRaw) {
                 ForEach(DisplayUnit.allCases) { unit in Text(unit.symbol).tag(unit.rawValue) }
             }.pickerStyle(.segmented).accessibilityLabel("Temperature display unit")
+            Button("Comfort Settings…") { Task { await model.openComfortSettings() } }.disabled(model.busy || model.snapshot?.thermostats.isEmpty != false)
             Button("Authorize another Mac…") { Task { await model.openMacAccess() } }.disabled(model.busy || model.demo)
             if model.demo {
                 Button("Exit demo") { model.exitDemo() }.disabled(model.busy)
@@ -359,23 +361,27 @@ private struct ThermostatCard: View {
         }
     }
     private func temperatureControl(_ title: String, field: String, value: Binding<Double>, color: Color) -> some View {
-        VStack(spacing: 12) {
+        let lower = thermostat.adjustedTemperature(value.wrappedValue, field: field, direction: -1, unit: model.unit)
+        let higher = thermostat.adjustedTemperature(value.wrappedValue, field: field, direction: 1, unit: model.unit)
+        func adjust(to next: Double) {
+            value.wrappedValue = next
+            edited = mode != Int(thermostat.mode ?? 0) || target != (thermostat.target ?? 22)
+                || heat != (thermostat.heat ?? 20) || cool != (thermostat.cool ?? 24)
+        }
+        return VStack(spacing: 12) {
             Text(title).font(.callout).foregroundStyle(color)
             HStack {
-                Button { adjust(value, by: -1, field: field) } label: { Image(systemName: "minus") }
+                Button { adjust(to: lower) } label: { Image(systemName: "minus") }
+                    .disabled(lower == value.wrappedValue)
                     .accessibilityLabel("Decrease \(title)")
                 Spacer()
                 Text(model.unit.text(value.wrappedValue)).font(.system(size: 28, weight: .medium, design: .rounded)).monospacedDigit()
                 Spacer()
-                Button { adjust(value, by: 1, field: field) } label: { Image(systemName: "plus") }
+                Button { adjust(to: higher) } label: { Image(systemName: "plus") }
+                    .disabled(higher == value.wrappedValue)
                     .accessibilityLabel("Increase \(title)")
             }.buttonStyle(.bordered).disabled(!canControl)
         }.padding(16).frame(maxWidth: .infinity).background(.black.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
-    }
-    private func adjust(_ binding: Binding<Double>, by direction: Double, field: String) {
-        guard let meta = thermostat.fields[field] else { return }
-        binding.wrappedValue = ThermostatCommands.adjusted(binding.wrappedValue, direction: direction, unit: model.unit, metadata: meta)
-        edited = true
     }
     private func sync() {
         let latest = model.snapshot?.thermostats.first { $0.id == thermostat.id } ?? thermostat

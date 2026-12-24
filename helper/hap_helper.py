@@ -4,6 +4,7 @@ IP HomeKit only: no cloud endpoints, listening web server, Bluetooth, or credent
 """
 import asyncio
 import access_sharing
+import comfort_settings
 import json
 import logging
 import math
@@ -319,6 +320,13 @@ class Bridge:
             return {"snapshot": await self.snapshot()}
         if command == "refresh":
             return {"snapshot": await self.snapshot()}
+        if command in {"read_comfort_settings", "write_comfort_settings"}:
+            if self.pairing is None:
+                raise ValueError("Reconnect before reading or editing Comfort Settings.")
+            if command == "read_comfort_settings":
+                return {"comfort": await comfort_settings.read(self.pairing, request.get("thermostatID"))}
+            return await comfort_settings.write(self.pairing, request.get("thermostatID"),
+                                                request.get("profileID"), request.get("baseline"), request.get("changes"))
         if command == "inspect_fan_timer":
             if self.pairing is None:
                 raise ValueError("Reconnect before inspecting timer capabilities.")
@@ -395,7 +403,7 @@ def safe_error(error, command):
         message = "The thermostat could not be reached. Check the same local network and macOS Local Network permission."
     else:
         message = f"Local connection failed ({name}). Retry discovery or reconnect."
-    if command in {"write", "test_fan_deadline", "authorize_mac", "revoke_mac"}:
+    if command in {"write", "test_fan_deadline", "authorize_mac", "revoke_mac", "write_comfort_settings"}:
         message += " A change may have reached the thermostat. Refresh before trying again."
     return message
 

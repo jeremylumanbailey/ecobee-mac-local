@@ -166,7 +166,36 @@ do {
 let adjustmentField = editThermostat.fields["target"]!
 check(ThermostatCommands.adjusted(32, direction: 1, unit: .celsius, metadata: adjustmentField) == 32, "Temperature increment clamps to device maximum")
 check(ThermostatCommands.adjusted(7, direction: -1, unit: .celsius, metadata: adjustmentField) == 7, "Temperature decrement clamps to device minimum")
-check(ThermostatCommands.adjusted(20, direction: 1, unit: .celsius, metadata: adjustmentField) == 20.5, "Celsius draft step is half a degree")
+check(ThermostatCommands.adjusted(20, direction: 1, unit: .celsius, metadata: adjustmentField) == 21, "Celsius draft moves one full degree")
+check(DisplayUnit.fahrenheit.text(18.8) == "66°" && DisplayUnit.celsius.text(18.8) == "19°", "Fractional readings round after conversion")
+check(DisplayUnit.celsius.text(20.5) == "21°" && DisplayUnit.celsius.text(-0.2) == "0°", "Half degrees round up and zero has no minus sign")
+var fractional = editThermostat
+fractional.mode = 1
+fractional.target = 18.8
+let warmer = fractional.adjustedTemperature(18.8, field: "target", direction: 1, unit: .fahrenheit)
+let cooler = fractional.adjustedTemperature(18.8, field: "target", direction: -1, unit: .fahrenheit)
+check(warmer == 19.4 && cooler == 18.3, "Adjusting a displayed 66°F requests the nearest supported 67°F or 65°F")
+let restoredTarget = fractional.adjustedTemperature(warmer, field: "target", direction: -1, unit: .fahrenheit)
+let reverted = try ThermostatCommands.changes(for: fractional, mode: 1, target: restoredTarget, heat: 20, cool: 24)
+check(restoredTarget == 18.8 && reverted.isEmpty, "Reversing an edit preserves the exact start and creates no hold")
+check(ThermostatCommands.adjusted(31.9, direction: 1, unit: .celsius, metadata: adjustmentField) == 31.9, "No hidden adjustment at the displayed ceiling")
+let coarse = try JSONDecoder().decode(ControlMetadata.self, from: Data(#"{"aid":1,"iid":4,"format":"float","minimum":7,"maximum":32.4,"step":1}"#.utf8))
+check(ThermostatCommands.adjusted(21, direction: 1, unit: .fahrenheit, metadata: coarse) == 22, "A coarse grid advances to the next available temperature")
+check(ThermostatCommands.adjusted(32, direction: 1, unit: .fahrenheit, metadata: coarse) == 32, "An off-grid maximum never produces an unsupported write")
+for unit in DisplayUnit.allCases {
+    for grid in [adjustmentField, field] {
+        let stepsAreWhole = stride(from: 7.0, through: 32.0, by: grid.step!).allSatisfy { start in
+            [-1.0, 1.0].allSatisfy { direction in
+                let next = ThermostatCommands.adjusted(start, direction: direction, unit: unit, metadata: grid)
+                let requested = unit.fromCelsius(start).rounded() + direction
+                let range = unit.fromCelsius(7).rounded()...unit.fromCelsius(32).rounded()
+                if !range.contains(requested) { return next == start }
+                return unit.fromCelsius(next).rounded() == requested && next == grid.quantized(next)
+            }
+        }
+        check(stepsAreWhole, "Each tap moves one displayed degree across the supported \(unit.symbol) range on a \(grid.step!)°C grid")
+    }
+}
 check(ThermostatCommands.adjusted(20, direction: 1, unit: .fahrenheit, metadata: adjustmentField) == 20.6, "Fahrenheit draft step converts and quantizes")
 for duration in FanRunDuration.allCases { check(!duration.title.isEmpty && duration.id == duration.rawValue, "Duration label and identifier: \(duration.rawValue)") }
 check(DisplayUnit.celsius.symbol == "°C" && DisplayUnit.fahrenheit.symbol == "°F", "Display units have correct labels")

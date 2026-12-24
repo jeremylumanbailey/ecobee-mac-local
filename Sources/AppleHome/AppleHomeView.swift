@@ -214,21 +214,27 @@ private struct AppleHomeThermostatCard: View {
         }
     }
     private func temperatureControl(_ title: String, field: String, value: Binding<Double>) -> some View {
-        VStack(spacing: 12) {
+        let lower = thermostat.adjustedTemperature(value.wrappedValue, field: field, direction: -1, unit: unit)
+        let higher = thermostat.adjustedTemperature(value.wrappedValue, field: field, direction: 1, unit: unit)
+        func adjust(to next: Double) {
+            value.wrappedValue = next
+            edited = mode != Int(thermostat.mode ?? 0) || target != (thermostat.target ?? 22)
+                || heat != (thermostat.heat ?? 20) || cool != (thermostat.cool ?? 24)
+        }
+        return VStack(spacing: 12) {
             Text(title).font(.callout).foregroundStyle(homeMint)
             HStack {
-                Button { adjust(value, by: -1, field: field) } label: { Image(systemName: "minus") }.accessibilityLabel("Decrease \(title)")
+                Button { adjust(to: lower) } label: { Image(systemName: "minus") }
+                    .disabled(lower == value.wrappedValue)
+                    .accessibilityLabel("Decrease \(title)")
                 Spacer()
                 Text(unit.text(value.wrappedValue)).font(.system(size: 28, weight: .medium, design: .rounded)).monospacedDigit()
                 Spacer()
-                Button { adjust(value, by: 1, field: field) } label: { Image(systemName: "plus") }.accessibilityLabel("Increase \(title)")
+                Button { adjust(to: higher) } label: { Image(systemName: "plus") }
+                    .disabled(higher == value.wrappedValue)
+                    .accessibilityLabel("Increase \(title)")
             }.buttonStyle(.bordered).disabled(!canControl)
         }.padding(16).frame(maxWidth: .infinity).background(.black.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
-    }
-    private func adjust(_ binding: Binding<Double>, by direction: Double, field: String) {
-        guard let metadata = thermostat.fields[field] else { return }
-        binding.wrappedValue = ThermostatCommands.adjusted(binding.wrappedValue, direction: direction, unit: unit, metadata: metadata)
-        edited = true
     }
     private func sync() {
         let latest = model.snapshot?.thermostats.first { $0.id == thermostat.id } ?? thermostat

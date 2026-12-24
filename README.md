@@ -39,6 +39,12 @@ The current source adds **File → Authorize another Mac…** to share control f
 
 See the [setup and recovery guide](docs/AUTHORIZE-ANOTHER-MAC.md). This works with a direct Ecobee Local administrator pairing, not an accessory paired only through Apple Home. **The existing 0.1.0 testing DMG does not include this feature yet.**
 
+## Local Comfort Settings
+
+The feature-branch build adds **File → Comfort Settings…** and a sidebar shortcut for editing the stored Home, Away, and Sleep heating/cooling temperatures over the local connection. It validates fresh readings, detects conflicting edits, and verifies each save. Custom comfort profiles and the weekly schedule remain managed through ecobee. See the [Comfort Settings guide](docs/COMFORT-SETTINGS.md).
+
+This feature is not included in the existing 0.1.0 testing DMG. Saving an active profile may affect heating/cooling immediately; the editor does not select a profile or create a hold.
+
 ## Features and limits
 
 - Current temperature, humidity, HVAC mode and operating state.
@@ -48,7 +54,8 @@ See the [setup and recovery guide](docs/AUTHORIZE-ANOTHER-MAC.md). This works wi
 - Fan controls offer 15, 30, or 45 minutes, 1 or 2 hours, or On until stopped. **Stop / Auto** ends a manual fan run; the thermostat may still run the fan for heating, cooling, or its configured minimum hourly runtime. This app does not change that minimum hourly setting. Fan and resume-schedule controls appear only when matching writable Ecobee characteristics are exposed.
 - Fan timers are managed by this Mac, not programmed into the thermostat. Keep the app open and the Mac awake on the home network. A pending deadline is saved in app preferences and resumed after restart; an overdue timer waits for reconnection. An attempted Auto command with an uncertain result requires manually choosing Stop / Auto again. Changing a timer replaces the previous deadline. Resume schedule does not cancel the saved fan deadline.
 - Additional temperature/occupancy sensors appear when exposed by the thermostat.
-- Fahrenheit/Celsius display, menu-bar reading, automatic local refresh every 20 seconds, reconnect after connection loss, and an isolated demo mode.
+- Temperatures display as whole degrees in Fahrenheit or Celsius. The + and − buttons move one displayed degree at a time where supported. The app keeps the thermostat’s precise readings and uses its supported increments for changes.
+- Menu-bar reading, automatic local refresh every 20 seconds, reconnect after connection loss, and an isolated demo mode.
 - Startup restores one last-known screen for the saved pairing, with dimmed readings, their original date/time, and an animated connection card. Controls remain disabled until authenticated fresh readings arrive. Offline operation shows a reconnect action. Saved-thermostat discovery proceeds as soon as a matching Bonjour result resolves instead of always waiting seven seconds; initial pairing discovery still scans the full window. Reduce Motion uses a static connection indicator.
 - Temperature edits require clicking Apply changes. Failed or timed-out writes are not automatically retried.
 - Temperature holds use the thermostat’s own behavior/preferences. Schedule editing, vacations, eco+ configuration, remote cloud control and historical charts are not implemented.
@@ -88,7 +95,7 @@ The Swift checks are a standalone executable so they also run with Command Line 
 
 The tests cover temperature commands, cached startup, control availability, pairing persistence failures, reconnects, fan deadlines and feedback, Bonjour discovery, pipe protocol failures, helper command validation, and packaging safeguards. Test fixtures replace Keychain, discovery, thermostat communication, clock, and app preferences. Pipe tests run a synthetic helper; packaging tests stub signing and disk-image tools. No test pairs with or sends commands to a real thermostat, accesses saved pairing keys, or changes normal app preferences.
 
-Coverage is **not 100% of the entire application**. The Swift report covers `LocalCore`, `AppModel`, and the native adapters; it excludes `ContentView.swift`, `MacAccessView.swift`, and `EcobeeMacApp.swift` (SwiftUI rendering and app entry). Draft-temperature logic and control gating have been extracted into tested production code. Background task scheduling, actual Keychain authorization, real Bonjour/HomeKit communication, UI animations/accessibility, and Apple signing/notarization still need integration or manual validation. The new Catalyst HomeKit adapter/UI and native Apple Home launcher are compile-checked but excluded from these coverage totals; actual Apple Home authorization and communication remain integration tests. The build script is checked by building the ARM64 app; shell scripts do not have line-coverage percentages. See `TEST-RESULTS.md` for measured results and remaining limitations.
+Coverage is **not 100% of the entire application**. The Swift report covers `LocalCore`, `AppModel`, and the native adapters; it excludes `ContentView.swift`, `MacAccessView.swift`, `ComfortSettingsView.swift`, and `EcobeeMacApp.swift` (SwiftUI rendering and app entry). Draft-temperature logic and control gating have been extracted into tested production code. Background task scheduling, actual Keychain authorization, real Bonjour/HomeKit communication, UI animations/accessibility, and Apple signing/notarization still need integration or manual validation. The new Catalyst HomeKit adapter/UI and native Apple Home launcher are compile-checked but excluded from these coverage totals; actual Apple Home authorization and communication remain integration tests. The build script is checked by building the ARM64 app; shell scripts do not have line-coverage percentages. See `TEST-RESULTS.md` for measured results and remaining limitations.
 
 This build is locally ad-hoc signed, not notarized for public distribution. Developer ID signing/notarization is separate from HomeKit pairing and is not needed for the local build workflow.
 

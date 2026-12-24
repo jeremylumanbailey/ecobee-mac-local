@@ -14,6 +14,7 @@ import LocalCore
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .newItem) {
+                Button("Comfort Settings…") { Task { await model.openComfortSettings() } }.disabled(model.busy || model.snapshot?.thermostats.isEmpty != false)
                 Button("Authorize another Mac…") { Task { await model.openMacAccess() } }.disabled(model.busy || model.demo)
                 if AppleHomeLauncher.isAvailable {
                     Button("Use an Existing Apple Home…") {

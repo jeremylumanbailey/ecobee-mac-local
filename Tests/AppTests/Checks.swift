@@ -316,6 +316,7 @@ private final class FakeBrowser: NetServiceBrowser {
         }
         try keychainTests()
         try await discoveryTests()
+        try await comfortTests()
         try await accessSharingTests()
         await transportTests()
         print("\(checks) app/adapter checks passed.")
@@ -414,6 +415,117 @@ private final class FakeBrowser: NetServiceBrowser {
             discovery.netServiceBrowser(browser, didNotSearch: [:])
             await rejects("Bonjour search failure resolves caller with an error") { _ = try await pending.value }
             check(browser.stopped && browser.delegate == nil, "Failed discovery also releases browser")
+        }
+    }
+
+    static func comfortTests() async throws {
+        let original = ComfortSettings.preview
+        let home = original.profiles[0]
+        let raw = try JSONSerialization.jsonObject(with: JSONEncoder().encode(original))
+        do {
+            var draft = ComfortDraft(profile: home)
+            check(!draft.dirty && draft.validationMessage(for: home) == nil, "Comfort draft starts from a valid readable profile")
+            draft.heat = ComfortDraft.adjusted(20, direction: 1, unit: .fahrenheit, field: home.heat)
+            check(ComfortDraft.same(draft.heat, 20.6) && draft.changes.keys.sorted() == ["heat"], "Fahrenheit comfort edits quantize to device increments and send only changed fields")
+            check(ComfortDraft.same(ComfortDraft.adjusted(20, direction: -1, unit: .celsius, field: home.heat), 19), "Celsius comfort adjustment moves a whole degree")
+            var fractional = home
+            fractional.heat.value = 18.8
+            var cycle = ComfortDraft(profile: fractional)
+            cycle.heat = ComfortDraft.adjusted(18.8, direction: 1, unit: .fahrenheit, field: fractional.heat)
+            check(cycle.changes == ["heat":19.4] && cycle.baseline?["heat"] == 18.8, "Whole Fahrenheit edit retains precise comfort baseline")
+            cycle.heat = ComfortDraft.adjusted(cycle.heat!, direction: -1, unit: .fahrenheit, field: fractional.heat)
+            check(!cycle.dirty && cycle.changes.isEmpty, "Reversing a comfort step cancels the edit")
+            fractional.heat.value = 18.9
+            check(cycle.stale(comparedTo: fractional), "A hidden fractional change still triggers conflict protection")
+            check(ComfortDraft.same(ComfortDraft.adjusted(26.1, direction: 1, unit: .fahrenheit, field: home.heat), 26.1), "Comfort adjustment respects device maximum")
+            check(ComfortDraft.same(ComfortDraft.adjusted(7.2, direction: -1, unit: .fahrenheit, field: home.heat), 7.2), "Comfort adjustment respects device minimum")
+            draft.heat = 24
+            check(draft.validationMessage(for: home) != nil, "Comfort draft rejects crossed targets")
+            draft.heat = .nan
+            check(draft.validationMessage(for: home) != nil, "Comfort draft rejects nonfinite targets")
+            draft.heat = 20.05
+            check(draft.validationMessage(for: home) != nil, "Comfort draft rejects unsupported increments")
+            draft.heat = 30
+            check(draft.validationMessage(for: home) != nil, "Comfort draft rejects unsupported range")
+            var changed = home; changed.heat.value = 21
+            check(ComfortDraft(profile: home).stale(comparedTo: changed), "Comfort draft detects external changes")
+            changed.heat.value = nil
+            check(!changed.readable && ComfortDraft(profile: changed).baseline == nil, "Missing comfort readings cannot become a save baseline")
+            let unsupported = try JSONDecoder().decode(ComfortProfile.self, from: Data(#"{"id":"home","name":"Home","heat":{"value":20,"reason":"Read only"},"cool":{"value":24,"reason":"Read only"}}"#.utf8))
+            var readonlyDraft = ComfortDraft(profile: unsupported); readonlyDraft.heat = 21
+            check(!unsupported.heat.editable && readonlyDraft.validationMessage(for: unsupported) != nil, "Read-only comfort metadata disables writes")
+        }
+        do {
+            let f = Fixture(); defer { f.cleanup() }; await f.model.start()
+            f.helper.handler = { _, _ in ["comfort":raw] }
+            await f.model.openComfortSettings()
+            check(f.model.showComfortSettings && f.model.comfortFresh && f.model.canEditComfort, "Opening editor loads fresh comfort data")
+            f.model.adjustComfort(profileID:"home", heating:true, direction:1)
+            let expected = f.model.comfortDrafts["home"]!.heat!
+            f.helper.handler = { command, fields in
+                check(command == "write_comfort_settings" && fields["profileID"] as? String == "home", "Comfort save uses dedicated profile command")
+                check((fields["changes"] as? [String:Double]) == ["heat":expected], "Comfort save never includes mode, hold, schedule, or fan fields")
+                check(f.model.savingComfortProfile == "home" && f.model.busy && !f.model.canEditComfort, "Saving shows progress and serializes comfort controls")
+                var updated = original; updated.profiles[0].heat.value = expected
+                return ["comfort":try JSONSerialization.jsonObject(with: JSONEncoder().encode(updated)),"confirmed":true]
+            }
+            await f.model.saveComfort(profileID:"home")
+            check(f.model.comfortDrafts["home"]?.dirty == false && f.model.comfortMessages["home"]?.contains("verified") == true, "Confirmed comfort readback clears only saved draft")
+            check(f.store.saves == 0 && f.sharingStore.saves == 0, "Comfort edits do not touch credential stores")
+            f.model.adjustComfort(profileID:"away", heating:false, direction:1)
+            check(f.model.comfortDrafts["away"]?.dirty == true, "Profiles maintain independent drafts")
+            f.model.discardComfort(profileID:"away")
+            check(f.model.comfortDrafts["away"]?.dirty == false, "Discard restores latest comfort readings without sending a write")
+            f.model.closeComfortSettings()
+            check(f.model.comfortSettings == nil && f.model.comfortDrafts.isEmpty, "Closing editor discards memory-only comfort state")
+        }
+        do {
+            let f = Fixture(); defer { f.cleanup() }; await f.model.start()
+            f.helper.handler = { _, _ in ["comfort":raw] }; await f.model.openComfortSettings()
+            f.model.adjustComfort(profileID:"home", heating:true, direction:1)
+            var other = original; other.profiles[0].heat.value = 21
+            let changed = try JSONSerialization.jsonObject(with: JSONEncoder().encode(other))
+            f.helper.handler = { _, _ in ["comfort":changed,"confirmed":false,"warning":"Changed elsewhere"] }
+            await f.model.saveComfort(profileID:"home")
+            check(f.model.comfortDrafts["home"]?.dirty == true && f.model.comfortMessages["home"] == "Changed elsewhere", "Conflict retains the user draft and latest thermostat reading")
+            let count = f.helper.calls.count
+            await f.model.saveComfort(profileID:"home")
+            check(f.helper.calls.count == count, "Stale comfort draft cannot be retried until reviewed and discarded")
+            f.model.discardComfort(profileID:"home")
+            check(f.model.comfortDrafts["home"]?.heat == 21, "Discard after conflict loads the externally updated temperature")
+        }
+        do {
+            let f = Fixture(); defer { f.cleanup() }; await f.model.start()
+            f.helper.handler = { _, _ in ["comfort":raw] }; await f.model.openComfortSettings()
+            f.model.adjustComfort(profileID:"home", heating:true, direction:1)
+            f.helper.handler = { _, _ in throw AppFailure("Synthetic timeout") }
+            await f.model.saveComfort(profileID:"home")
+            check(!f.model.comfortFresh && !f.model.canEditComfort && f.model.comfortDrafts["home"]?.dirty == true, "Uncertain save disables editing and preserves draft for explicit recovery")
+            let count = f.helper.calls.count
+            await f.model.saveComfort(profileID:"home")
+            check(f.helper.calls.count == count, "Uncertain comfort save is never automatically retried")
+            await f.model.reloadComfortSettings()
+            check(f.model.comfortError != nil && !f.model.comfortFresh, "Failed reload cannot enable stale comfort controls")
+        }
+        do {
+            let f = Fixture(); defer { f.cleanup() }; await f.model.start()
+            f.helper.handler = { _, _ in ["comfort":raw] }; await f.model.openComfortSettings()
+            f.model.adjustComfort(profileID:"home", heating:true, direction:1)
+            let count = f.helper.calls.count
+            f.model.hasUnsavedPairing = true; await f.model.saveComfort(profileID:"home")
+            f.model.hasUnsavedPairing = false; f.model.connected = false; await f.model.saveComfort(profileID:"home")
+            f.model.connected = true; f.model.busy = true; await f.model.saveComfort(profileID:"home"); f.model.busy = false
+            check(f.helper.calls.count == count, "Offline, busy, or unsaved pairing blocks comfort writes")
+            f.helper.handler = { _, _ in ["comfort":raw,"confirmed":true] }
+            await f.model.saveComfort(profileID:"home")
+            check(f.model.comfortDrafts["home"]?.dirty == true && f.model.comfortMessages["home"]?.contains("not be verified") == true, "Claimed success with mismatched readback is not shown as saved")
+        }
+        do {
+            let f = Fixture(arguments:["--demo"]); defer { f.cleanup() }
+            await f.model.start(); await f.model.openComfortSettings()
+            f.model.adjustComfort(profileID:"sleep", heating:false, direction:-1)
+            await f.model.saveComfort(profileID:"sleep")
+            check(f.helper.calls.isEmpty && f.model.comfortMessages["sleep"]?.contains("demo") == true, "Comfort demo edits use memory only and never call a thermostat")
         }
     }
 

@@ -29,6 +29,14 @@ import LocalCore
     var unit: DisplayUnit { DisplayUnit(rawValue: unitRaw) ?? .fahrenheit }
     let helper: any HelperRequesting
     private let discovery: any ThermostatDiscovering
+    @Published var showComfortSettings = false
+    @Published private(set) var comfortSettings: ComfortSettings?
+    @Published private(set) var comfortDrafts: [String: ComfortDraft] = [:]
+    @Published private(set) var comfortMessages: [String: String] = [:]
+    @Published private(set) var comfortFresh = false
+    @Published private(set) var comfortLoading = false
+    @Published private(set) var savingComfortProfile: String?
+    @Published private(set) var comfortError: String?
     @Published var showMacAccess = false
     @Published private(set) var accessState = AccessSharingState()
     @Published private(set) var accessLoaded = false
@@ -333,6 +341,101 @@ import LocalCore
                 throw error
             }
         }
+    }
+
+    var canEditComfort: Bool { comfortFresh && canControl && !comfortLoading }
+
+    func openComfortSettings() async {
+        guard !busy else { return }
+        comfortSettings = nil; comfortDrafts = [:]; comfortMessages = [:]; comfortError = nil
+        comfortFresh = false; showComfortSettings = true
+        await reloadComfortSettings()
+    }
+    func reloadComfortSettings() async {
+        guard !busy else { return }
+        comfortError = nil; comfortFresh = false
+        guard demo || connected, let id = snapshot?.thermostats.first?.id else {
+            comfortError = "Reconnect to read Comfort Settings."; return
+        }
+        await perform {
+            comfortLoading = true
+            defer { comfortLoading = false }
+            do {
+                let state: ComfortSettings
+                if demo { state = comfortSettings ?? .preview }
+                else {
+                    let result = try await helper.request("read_comfort_settings", ["thermostatID":id])
+                    guard let raw = result["comfort"] else { throw AppFailure("No comfort readings were returned.") }
+                    state = try decode(ComfortSettings.self, raw)
+                }
+                try acceptComfort(state, expectedID: id)
+            } catch { comfortError = error.localizedDescription }
+        }
+    }
+    private func acceptComfort(_ state: ComfortSettings, expectedID: String) throws {
+        guard state.thermostatID == expectedID,
+              state.profiles.map(\.id) == ["home", "away", "sleep"] else {
+            throw AppFailure("The comfort readings do not match this thermostat.")
+        }
+        comfortSettings = state; comfortFresh = true
+        for profile in state.profiles where comfortDrafts[profile.id]?.dirty != true {
+            comfortDrafts[profile.id] = ComfortDraft(profile: profile)
+        }
+    }
+    func adjustComfort(profileID: String, heating: Bool, direction: Double) {
+        guard canEditComfort, let profile = comfortSettings?.profiles.first(where: { $0.id == profileID }),
+              profile.readable, var draft = comfortDrafts[profileID] else { return }
+        let field = heating ? profile.heat : profile.cool
+        guard field.editable, let value = heating ? draft.heat : draft.cool else { return }
+        let adjusted = ComfortDraft.adjusted(value, direction: direction, unit: unit, field: field)
+        if heating { draft.heat = adjusted } else { draft.cool = adjusted }
+        comfortDrafts[profileID] = draft; comfortMessages[profileID] = nil
+    }
+    func discardComfort(profileID: String) {
+        guard !busy, let profile = comfortSettings?.profiles.first(where: { $0.id == profileID }) else { return }
+        comfortDrafts[profileID] = ComfortDraft(profile: profile); comfortMessages[profileID] = nil
+    }
+    func saveComfort(profileID: String) async {
+        guard canEditComfort, let state = comfortSettings,
+              let profile = state.profiles.first(where: { $0.id == profileID }),
+              let draft = comfortDrafts[profileID], draft.dirty, let baseline = draft.baseline else { return }
+        if let message = draft.validationMessage(for: profile) { comfortMessages[profileID] = message; return }
+        await perform {
+            savingComfortProfile = profileID; comfortMessages[profileID] = nil; comfortError = nil
+            defer { savingComfortProfile = nil }
+            do {
+                if demo {
+                    var updated = state
+                    let index = updated.profiles.firstIndex { $0.id == profileID }!
+                    updated.profiles[index].heat.value = draft.heat; updated.profiles[index].cool.value = draft.cool
+                    try acceptComfort(updated, expectedID: state.thermostatID)
+                    comfortDrafts[profileID] = ComfortDraft(profile: updated.profiles[index])
+                    comfortMessages[profileID] = "Saved in demo. No thermostat changes were sent."
+                    return
+                }
+                let result = try await helper.request("write_comfort_settings", ["thermostatID":state.thermostatID,
+                    "profileID":profileID, "baseline":baseline, "changes":draft.changes])
+                comfortFresh = false
+                if let raw = result["comfort"] {
+                    try acceptComfort(decode(ComfortSettings.self, raw), expectedID: state.thermostatID)
+                }
+                if result["confirmed"] as? Bool == true, comfortFresh,
+                   let confirmed = comfortSettings?.profiles.first(where: { $0.id == profileID }),
+                   ComfortDraft.same(confirmed.heat.value, draft.heat), ComfortDraft.same(confirmed.cool.value, draft.cool) {
+                    comfortDrafts[profileID] = ComfortDraft(profile: confirmed)
+                    comfortMessages[profileID] = "Saved and verified on the thermostat."
+                } else {
+                    comfortMessages[profileID] = result["warning"] as? String ?? "Save could not be verified. Reload to check the thermostat before trying again."
+                }
+            } catch {
+                comfortFresh = false
+                comfortMessages[profileID] = "Save could not be confirmed: \(error.localizedDescription) Reload to check current values. No automatic retry was sent."
+            }
+        }
+    }
+    func closeComfortSettings() {
+        showComfortSettings = false; comfortSettings = nil; comfortDrafts = [:]; comfortMessages = [:]
+        comfortFresh = false; comfortError = nil
     }
 
     func openMacAccess() async {

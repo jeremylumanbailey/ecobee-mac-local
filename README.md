@@ -27,7 +27,11 @@ Requires **macOS 26 or later and an Apple Silicon Mac (M1 or later)**, plus a co
 4. Enter the eight digits displayed above the thermostat’s QR code in the app’s secure field. Do not send the code in chat.
 5. The app saves pairing keys to the login Keychain and reconnects on later launches. Your Ecobee password and developer API key are not used.
 
-No iPhone, Apple TV, HomePod, Apple Home setup, paid developer account, or Home Assistant installation is required. Your Android Ecobee app remains usable.
+For this direct-pairing mode, no iPhone, Apple TV, HomePod, Apple Home setup, paid developer account, or Home Assistant installation is required. Your Android Ecobee app remains usable.
+
+### Already connected to Apple Home?
+
+The experimental **Use an existing Apple Home** option appears only in builds that include a separately provisioned Mac Catalyst companion. Live Apple Home access has not been verified. It requests access to the existing Home and lets you select its ecobee thermostat without resetting or re-pairing it. The published testing DMG does not include this feature. See [Apple Home setup, signing prerequisites, limitations, and test steps](docs/APPLE-HOME.md). Home Assistant and other direct-controller pairings are not imported.
 
 ## Authorize another Mac
 
@@ -80,11 +84,11 @@ The Swift checks are a standalone executable so they also run with Command Line 
 
 ### Automated test coverage
 
-`bash scripts/test.sh` runs the LocalCore checks, app/adapter checks, and Python unit tests, and exits nonzero on failure. Swift tests use production sources compiled with coverage instrumentation. Reports are written beneath the ignored `.build-app/tests/` directory; `latest-coverage-path.txt` identifies the most recent successful run. Open its `swift-html/index.html` for line-by-line Swift coverage, `swift-summary.txt` for totals, and `python/` for annotated Python source (`>>>>>>` marks unexecuted lines). Python uses standard-library line tracing and prints a summary in `python-summary.txt`.
+`bash scripts/test.sh` runs the LocalCore checks, Apple Home mapping/write-plan checks, app/adapter checks, and Python unit tests, and exits nonzero on failure. Swift tests use production sources compiled with coverage instrumentation. Reports are written beneath the ignored `.build-app/tests/` directory; `latest-coverage-path.txt` identifies the most recent successful run. Open its `swift-html/index.html` for line-by-line Swift coverage, `swift-summary.txt` for totals, and `python/` for annotated Python source (`>>>>>>` marks unexecuted lines). Python uses standard-library line tracing and prints a summary in `python-summary.txt`.
 
 The tests cover temperature commands, cached startup, control availability, pairing persistence failures, reconnects, fan deadlines and feedback, Bonjour discovery, pipe protocol failures, helper command validation, and packaging safeguards. Test fixtures replace Keychain, discovery, thermostat communication, clock, and app preferences. Pipe tests run a synthetic helper; packaging tests stub signing and disk-image tools. No test pairs with or sends commands to a real thermostat, accesses saved pairing keys, or changes normal app preferences.
 
-Coverage is **not 100% of the entire application**. The Swift report covers `LocalCore`, `AppModel`, and the native adapters; it excludes `ContentView.swift`, `MacAccessView.swift`, and `EcobeeMacApp.swift` (SwiftUI rendering and app entry). Draft-temperature logic and control gating have been extracted into tested production code. Background task scheduling, actual Keychain authorization, real Bonjour/HomeKit communication, UI animations/accessibility, and Apple signing/notarization still need integration or manual validation. The build script is checked by building the ARM64 app; shell scripts do not have line-coverage percentages. See `TEST-RESULTS.md` for measured results and remaining limitations.
+Coverage is **not 100% of the entire application**. The Swift report covers `LocalCore`, `AppModel`, and the native adapters; it excludes `ContentView.swift`, `MacAccessView.swift`, and `EcobeeMacApp.swift` (SwiftUI rendering and app entry). Draft-temperature logic and control gating have been extracted into tested production code. Background task scheduling, actual Keychain authorization, real Bonjour/HomeKit communication, UI animations/accessibility, and Apple signing/notarization still need integration or manual validation. The new Catalyst HomeKit adapter/UI and native Apple Home launcher are compile-checked but excluded from these coverage totals; actual Apple Home authorization and communication remain integration tests. The build script is checked by building the ARM64 app; shell scripts do not have line-coverage percentages. See `TEST-RESULTS.md` for measured results and remaining limitations.
 
 This build is locally ad-hoc signed, not notarized for public distribution. Developer ID signing/notarization is separate from HomeKit pairing and is not needed for the local build workflow.
 

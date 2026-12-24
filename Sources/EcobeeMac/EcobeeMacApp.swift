@@ -15,6 +15,14 @@ import LocalCore
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Authorize another Mac…") { Task { await model.openMacAccess() } }.disabled(model.busy || model.demo)
+                if AppleHomeLauncher.isAvailable {
+                    Button("Use an Existing Apple Home…") {
+                        Task {
+                            do { try await AppleHomeLauncher.open() }
+                            catch { model.error = error.localizedDescription }
+                        }
+                    }
+                }
                 Button("Refresh Thermostat") { Task { await model.refresh() } }
                     .keyboardShortcut("r").disabled(model.busy || model.snapshot == nil)
                 Button("Inspect Fan Timer Capabilities…") { Task { await model.inspectFanTimer() } }

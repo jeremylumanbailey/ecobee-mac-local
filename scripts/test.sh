@@ -19,6 +19,7 @@ swiftc "${FLAGS[@]}" -emit-library -emit-module -module-name LocalCore \
     -o "$BUILD/libLocalCore.dylib" -Xlinker -install_name -Xlinker @rpath/libLocalCore.dylib
 LINK=(-I "$BUILD" -L "$BUILD" -lLocalCore -Xlinker -rpath -Xlinker "$BUILD")
 swiftc "${FLAGS[@]}" "${LINK[@]}" "$PROJECT/Tests/LocalCoreTests/main.swift" -o "$BUILD/local-core-checks"
+swiftc "${FLAGS[@]}" "${LINK[@]}" "$PROJECT/Tests/AppleHomeTests/main.swift" -o "$BUILD/apple-home-checks"
 swiftc "${FLAGS[@]}" "${LINK[@]}" -parse-as-library \
     "$PROJECT/Sources/EcobeeMac/AccessSharing.swift" \
     "$PROJECT/Sources/EcobeeMac/AppDependencies.swift" \
@@ -28,12 +29,13 @@ swiftc "${FLAGS[@]}" "${LINK[@]}" -parse-as-library \
     "$PROJECT/Sources/EcobeeMac/PairingStore.swift" \
     "$PROJECT/Tests/AppTests/Checks.swift" -o "$BUILD/app-checks"
 "$BUILD/local-core-checks"
+"$BUILD/apple-home-checks"
 TEST_PYTHON="$PYTHON" TEST_HELPER_SCRIPT="$PROJECT/Tests/AppTests/fake_helper.py" "$BUILD/app-checks"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON" "$PROJECT/Tests/run_python_tests.py" "$COVERAGE" | tee "$COVERAGE/python-summary.txt"
 xcrun llvm-profdata merge -sparse "$COVERAGE"/*.profraw -o "$COVERAGE/swift.profdata"
-xcrun llvm-cov report "$BUILD/app-checks" -object "$BUILD/local-core-checks" -object "$BUILD/libLocalCore.dylib" \
+xcrun llvm-cov report "$BUILD/app-checks" -object "$BUILD/local-core-checks" -object "$BUILD/apple-home-checks" -object "$BUILD/libLocalCore.dylib" \
     -instr-profile="$COVERAGE/swift.profdata" -ignore-filename-regex='/Tests/' | tee "$COVERAGE/swift-summary.txt"
-xcrun llvm-cov show "$BUILD/app-checks" -object "$BUILD/local-core-checks" -object "$BUILD/libLocalCore.dylib" \
+xcrun llvm-cov show "$BUILD/app-checks" -object "$BUILD/local-core-checks" -object "$BUILD/apple-home-checks" -object "$BUILD/libLocalCore.dylib" \
     -instr-profile="$COVERAGE/swift.profdata" -ignore-filename-regex='/Tests/' \
     -format=html -output-dir="$COVERAGE/swift-html" > /dev/null
 printf '%s\n' "$COVERAGE" > "$BUILD/latest-coverage-path.txt"

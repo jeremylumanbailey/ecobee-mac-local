@@ -231,6 +231,19 @@ private struct PairingView: View {
                 Text("The pairing session lasts about three minutes. Your code is never saved.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
+                if AppleHomeLauncher.isAvailable {
+                    Button {
+                        Task {
+                            do { try await AppleHomeLauncher.open() }
+                            catch { model.error = error.localizedDescription }
+                        }
+                    } label: {
+                        Label("Use an existing Apple Home", systemImage: "house.fill")
+                    }.buttonStyle(.bordered).disabled(model.busy)
+                    Text("Already in Apple Home? Open the companion window and grant Home access. No reset or new pairing code is needed. Home Assistant and other controllers are not imported.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Divider()
+                }
                 Text("Keep this Mac and your Smart Thermostat Essential on the same home network. Open the thermostat’s HomeKit settings if discovery needs help.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 12) {

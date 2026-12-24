@@ -3,6 +3,10 @@ set -euo pipefail
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_ROOT="${ECOBEE_BUILD_ROOT:-$PROJECT/.build-app}"
 APP="${ECOBEE_APP_OUTPUT:-$PROJECT/dist/Ecobee Local.app}"
+if [[ -e "$APP/Contents/Helpers/Ecobee Apple Home.app" ]]; then
+    echo 'Output already contains an Apple Home companion. Choose a fresh ECOBEE_APP_OUTPUT to preserve its provisioning signature.' >&2
+    exit 1
+fi
 PYTHON="${ECOBEE_BUILD_PYTHON:-$BUILD_ROOT/venv/bin/python}"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Library/Developer/CommandLineTools}"
 SDK="${ECOBEE_SDK:-$DEVELOPER_DIR/SDKs/MacOSX26.5.sdk}"
@@ -31,10 +35,18 @@ ditto "$HELPER_DIST" "$APP/Contents/Resources/HAPHelper"
 cp "$PROJECT/Info.plist" "$APP/Contents/Info.plist"
 if [[ -f "$PROJECT/AppIcon.icns" ]]; then cp "$PROJECT/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"; fi
 cp "$PROJECT/README.md" "$APP/Contents/Resources/README.md"
+mkdir -p "$APP/Contents/Resources/docs"
+cp "$PROJECT/docs/APPLE-HOME.md" "$APP/Contents/Resources/docs/APPLE-HOME.md"
 mkdir -p "$APP/Contents/Resources/ThirdPartyLicenses"
 "$PYTHON" "$PROJECT/scripts/licenses.py" "$APP/Contents/Resources/ThirdPartyLicenses"
 # Local ad-hoc signing. Use a Developer ID identity and notarization before public distribution.
 codesign --force --deep --sign - "$APP"
+# Only embed a provisioned companion when explicitly requested. Do this AFTER
+# deep-signing the direct app, then seal the outer bundle without re-signing it.
+# Reusing an output bundle must never leave an old companion behind.
+if [[ -n "${ECOBEE_APPLE_HOME_APP:-}" ]]; then
+    bash "$PROJECT/scripts/embed-apple-home.sh" "$APP" "$ECOBEE_APPLE_HOME_APP"
+fi
 codesign --verify --deep --strict "$APP"
 file "$APP/Contents/MacOS/EcobeeMac" "$APP/Contents/Resources/HAPHelper/HAPHelper"
 printf 'Built: %s\n' "$APP"

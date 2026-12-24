@@ -1,0 +1,395 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = 1;
+	"classes" = {
+	};
+	"objectVersion" = 56;
+	"objects" = {
+		"1D858A114491CBA5DF09C4AD" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/LocalCore/AppleHomeMapping.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"B952DB0790BB6E70E7771372" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1D858A114491CBA5DF09C4AD";
+		};
+		"211AFEFEE6BD7996CC7219D7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/LocalCore/CachedHomeSnapshot.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"272A70F8BDD20EE3ECFE7E41" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "211AFEFEE6BD7996CC7219D7";
+		};
+		"888A3CC21CE564378937E8C6" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/LocalCore/FanFeedback.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"2B2C6883C27D74A78403D3C1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "888A3CC21CE564378937E8C6";
+		};
+		"FCFDD3D412FD3D7DCE8D8D97" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/LocalCore/FanRun.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"CE496E99878EC9297782DC4D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "FCFDD3D412FD3D7DCE8D8D97";
+		};
+		"DA127B5864C24E65BFAA09B7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/LocalCore/LocalModels.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"AEDC681D6A24FBCAB7454DE1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "DA127B5864C24E65BFAA09B7";
+		};
+		"D80F7173E306AD21CD237E05" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/LocalCore/ThermostatCommands.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"9A00039C967B0EFC48BD6E74" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "D80F7173E306AD21CD237E05";
+		};
+		"D4203C1775989F70B61FC90F" = {
+			"isa" = "PBXGroup";
+			"name" = "LocalCore";
+			"children" = ("1D858A114491CBA5DF09C4AD","211AFEFEE6BD7996CC7219D7","888A3CC21CE564378937E8C6","FCFDD3D412FD3D7DCE8D8D97","DA127B5864C24E65BFAA09B7","D80F7173E306AD21CD237E05");
+			"sourceTree" = "<group>";
+		};
+		"C4051ED1797851075FD7BE5B" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("B952DB0790BB6E70E7771372","272A70F8BDD20EE3ECFE7E41","2B2C6883C27D74A78403D3C1","CE496E99878EC9297782DC4D","AEDC681D6A24FBCAB7454DE1","9A00039C967B0EFC48BD6E74");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"118ADEE6BB15E0D2869F47FA" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AppleHome/AppleHomeApp.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"85933B6F96076E5FB731B0CC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "118ADEE6BB15E0D2869F47FA";
+		};
+		"75886DADF88CA73EEE5965FB" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AppleHome/AppleHomeView.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"009D1643CB950B6A6214DE58" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "75886DADF88CA73EEE5965FB";
+		};
+		"B5482BBF0AC530635C259D93" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AppleHome/AppleHomeModel.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"EB5DB68C790238ACBE91D1E3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B5482BBF0AC530635C259D93";
+		};
+		"5065E6D9B0E4DB18441E5722" = {
+			"isa" = "PBXGroup";
+			"name" = "AppleHome";
+			"children" = ("118ADEE6BB15E0D2869F47FA","75886DADF88CA73EEE5965FB","B5482BBF0AC530635C259D93");
+			"sourceTree" = "<group>";
+		};
+		"6583711D2D2FF688949EDC9E" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("85933B6F96076E5FB731B0CC","009D1643CB950B6A6214DE58","EB5DB68C790238ACBE91D1E3");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"E23EF4DFD8458EBA92BF9064" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "archive.ar";
+			"path" = "libLocalCore.a";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"E6FC57C251E9E1BEC1D3C0D2" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"path" = "Ecobee Apple Home.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"5A485B880CD57FB1A6A04211" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "YES";
+				"TARGETED_DEVICE_FAMILY" = "2";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"ARCHS" = "arm64";
+				"ONLY_ACTIVE_ARCH" = "YES";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"DEFINES_MODULE" = "YES";
+				"SWIFT_INSTALL_OBJC_HEADER" = "NO";
+				"SKIP_INSTALL" = "YES";
+				"CODE_SIGNING_ALLOWED" = "NO";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+			};
+		};
+		"1BD3EC2284E1D1EAACF8A62F" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "YES";
+				"TARGETED_DEVICE_FAMILY" = "2";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"ARCHS" = "arm64";
+				"ONLY_ACTIVE_ARCH" = "YES";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"DEFINES_MODULE" = "YES";
+				"SWIFT_INSTALL_OBJC_HEADER" = "NO";
+				"SKIP_INSTALL" = "YES";
+				"CODE_SIGNING_ALLOWED" = "NO";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+			};
+		};
+		"538A372BBCF20191B2B78C2D" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("5A485B880CD57FB1A6A04211","1BD3EC2284E1D1EAACF8A62F");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Debug";
+		};
+		"AD49525DA12890742EA8E805" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "LocalCore";
+			"productName" = "LocalCore";
+			"productReference" = "E23EF4DFD8458EBA92BF9064";
+			"productType" = "com.apple.product-type.library.static";
+			"buildPhases" = ("C4051ED1797851075FD7BE5B");
+			"buildRules" = ();
+			"dependencies" = ();
+			"buildConfigurationList" = "538A372BBCF20191B2B78C2D";
+		};
+		"D799BAE6088A90139B415FCC" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "98F54143AB4E86B28C3AFEE0";
+			"proxyType" = 1;
+			"remoteGlobalIDString" = "AD49525DA12890742EA8E805";
+			"remoteInfo" = "LocalCore";
+		};
+		"E9FAD0C6CD43534327C0AF90" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "AD49525DA12890742EA8E805";
+			"targetProxy" = "D799BAE6088A90139B415FCC";
+		};
+		"4F0AA52D656A3D75867F784B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E23EF4DFD8458EBA92BF9064";
+		};
+		"7561BFB015D8F536760CB671" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("4F0AA52D656A3D75867F784B");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"E9B2E96ABC5F6856F2BE79CF" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "YES";
+				"TARGETED_DEVICE_FAMILY" = "2";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"ARCHS" = "arm64";
+				"ONLY_ACTIVE_ARCH" = "YES";
+				"PRODUCT_NAME" = "Ecobee Apple Home";
+				"PRODUCT_MODULE_NAME" = "EcobeeAppleHome";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "us.endash.ecobee-local.apple-home";
+				"DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER" = "NO";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_ENTITLEMENTS" = "AppleHome/AppleHome.entitlements";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"INFOPLIST_KEY_CFBundleDisplayName" = "Ecobee Apple Home";
+				"INFOPLIST_KEY_NSHomeKitUsageDescription" = "Choose and control your existing ecobee thermostat in Apple Home without changing its pairing.";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation" = "YES";
+				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"MARKETING_VERSION" = "0.2.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks";
+				"SWIFT_INCLUDE_PATHS" = "$(inherited) $(BUILT_PRODUCTS_DIR)";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+			};
+		};
+		"5A8C91857F674E16E2724F47" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "YES";
+				"TARGETED_DEVICE_FAMILY" = "2";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"ARCHS" = "arm64";
+				"ONLY_ACTIVE_ARCH" = "YES";
+				"PRODUCT_NAME" = "Ecobee Apple Home";
+				"PRODUCT_MODULE_NAME" = "EcobeeAppleHome";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "us.endash.ecobee-local.apple-home";
+				"DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER" = "NO";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_ENTITLEMENTS" = "AppleHome/AppleHome.entitlements";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"INFOPLIST_KEY_CFBundleDisplayName" = "Ecobee Apple Home";
+				"INFOPLIST_KEY_NSHomeKitUsageDescription" = "Choose and control your existing ecobee thermostat in Apple Home without changing its pairing.";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation" = "YES";
+				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"MARKETING_VERSION" = "0.2.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks";
+				"SWIFT_INCLUDE_PATHS" = "$(inherited) $(BUILT_PRODUCTS_DIR)";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+			};
+		};
+		"F37922C48DA5978D02C9E50E" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("E9B2E96ABC5F6856F2BE79CF","5A8C91857F674E16E2724F47");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Debug";
+		};
+		"4F6027D858B72CC70E5CC8E9" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "EcobeeAppleHome";
+			"productName" = "Ecobee Apple Home";
+			"productReference" = "E6FC57C251E9E1BEC1D3C0D2";
+			"productType" = "com.apple.product-type.application";
+			"buildPhases" = ("6583711D2D2FF688949EDC9E","7561BFB015D8F536760CB671");
+			"buildRules" = ();
+			"dependencies" = ("E9FAD0C6CD43534327C0AF90");
+			"buildConfigurationList" = "F37922C48DA5978D02C9E50E";
+		};
+		"FBDC4F23F93125BBEEAE800C" = {
+			"isa" = "PBXGroup";
+			"name" = "Products";
+			"children" = ("E23EF4DFD8458EBA92BF9064","E6FC57C251E9E1BEC1D3C0D2");
+			"sourceTree" = "<group>";
+		};
+		"E7B1BFA482251F04722B6837" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.entitlements";
+			"path" = "AppleHome/AppleHome.entitlements";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"B28B7AF69320201D1CF206EB" = {
+			"isa" = "PBXGroup";
+			"children" = ("D4203C1775989F70B61FC90F","5065E6D9B0E4DB18441E5722","E7B1BFA482251F04722B6837","FBDC4F23F93125BBEEAE800C");
+			"sourceTree" = "<group>";
+		};
+		"89E1FD6268CC0F221A2BE178" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "YES";
+				"TARGETED_DEVICE_FAMILY" = "2";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"ARCHS" = "arm64";
+				"ONLY_ACTIVE_ARCH" = "YES";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+			};
+		};
+		"E6DE6C99132752C914FEF632" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "YES";
+				"TARGETED_DEVICE_FAMILY" = "2";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"ARCHS" = "arm64";
+				"ONLY_ACTIVE_ARCH" = "YES";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+			};
+		};
+		"862894B703A6DEDF96A9DD6C" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("89E1FD6268CC0F221A2BE178","E6DE6C99132752C914FEF632");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Debug";
+		};
+		"98F54143AB4E86B28C3AFEE0" = {
+			"isa" = "PBXProject";
+			"attributes" = {
+				"LastUpgradeCheck" = "1600";
+				"TargetAttributes" = {
+					"4F6027D858B72CC70E5CC8E9" = {
+						"CreatedOnToolsVersion" = "16.0";
+						"SystemCapabilities" = {
+							"com.apple.HomeKit" = {
+								"enabled" = 1;
+							};
+							"com.apple.Sandbox" = {
+								"enabled" = 1;
+							};
+						};
+					};
+				};
+			};
+			"buildConfigurationList" = "862894B703A6DEDF96A9DD6C";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "en";
+			"hasScannedForEncodings" = 0;
+			"knownRegions" = ("en","Base");
+			"mainGroup" = "B28B7AF69320201D1CF206EB";
+			"productRefGroup" = "FBDC4F23F93125BBEEAE800C";
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"targets" = ("4F6027D858B72CC70E5CC8E9","AD49525DA12890742EA8E805");
+		};
+	};
+	"rootObject" = "98F54143AB4E86B28C3AFEE0";
+}

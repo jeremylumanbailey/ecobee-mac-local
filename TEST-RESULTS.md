@@ -142,3 +142,25 @@ These are line-coverage figures, not branch coverage or a guarantee of correctne
 
 - Rebuilt both the application and helper from current source. ARM64 architectures and strict ad-hoc signature verification passed, and the standalone bundled helper answered its hello handshake. Sandbox restrictions initially blocked `dsymutil`; the authorized build retry completed successfully.
 - Shell syntax and Git whitespace checks passed. The build is in `dist/Ecobee Local.app`; the running/installed app was not replaced. No live thermostat commands or real Keychain operations were performed by this test run.
+
+## Existing Apple Home feature branch (November 6, 2026)
+
+Branch: `feature/existing-apple-home`. No merge into `main`, public release, or live thermostat command was performed.
+
+Passed:
+
+- Full ARM64 Mac Catalyst Debug compilation with Xcode 27.2 and macOS 27.2 SDK (`bash scripts/build-apple-home.sh --compile-only`). Bundle contains the HomeKit usage description. Only the non-blocking App Intents metadata warning remains.
+- Native ARM64 release build with the existing macOS 26.5 SDK and bundled helper, at `dist/apple-home-feature/Ecobee Local.app`; strict recursive signature verification passed. This output intentionally does not contain the unprovisioned companion.
+- 250 Swift checks: 110 existing core checks, 106 app/adapter checks, and 34 new Apple Home mapping/write-validation checks.
+- 71 Python checks, including six new companion-packaging tests: reject missing profiles/entitlements/signatures, preserve the companion while signing only the parent, refuse overwrites, and require a team for signed builds.
+- Actual compile-only companion rejected by the embedding script without modifying the native build; native signature still verified afterward.
+- Shell syntax, project/entitlement plist validation, and `git diff --check` passed.
+- Instrumented Swift source line coverage: 94.40% overall, 93.85% for AppleHomeMapping. These numbers cover the test runner's source set, NOT the full Catalyst application.
+
+Unverified / blocked:
+
+- No valid development signing identity was available, and the user confirmed no paid Apple Developer Program membership. Apple Home framework access requires provisioning; the compiled companion is NOT a working live HomeKit test build.
+- Home permission UI, actual home discovery, event delivery, callback timeout/selection races, live settings writes, fan availability, and signed companion launch/embedding require integration testing with a properly provisioned app and a thermostat already in Apple Home. Review improved these paths but is not a substitute for live verification.
+- The Catalyst model/UI and native launcher are compile-checked, not included in measured unit coverage. Native direct pairing behavior has regression coverage but no new live run was performed here.
+
+Follow `docs/APPLE-HOME.md` for prerequisites and live acceptance steps before merging. The current installed/direct-pairing application was not replaced or launched, and no thermostat was reset or re-paired.

@@ -4,14 +4,16 @@ A native SwiftUI Mac app with an ARM64 local HomeKit helper. Built for a Smart T
 
 ## Download and install
 
-**[Download Ecobee Local 0.1.0 for Apple Silicon (.dmg)](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/download/v0.1.0-testing/Ecobee-Local-0.1.0-arm64.dmg)** · [Release notes and SHA-256 checksum](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/tag/v0.1.0-testing)
+**[Download Ecobee Local 0.2.0 for Apple Silicon (.dmg)](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/download/v0.2.0-testing/Ecobee-Local-0.2.0-arm64.dmg)** · [Release notes and SHA-256 checksum](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/tag/v0.2.0-testing)
 
 Requires **macOS 26 or later and an Apple Silicon Mac (M1 or later)**, plus a compatible Ecobee thermostat on the same local network. Tested with Smart Thermostat Essential. The download includes the Python runtime and connection helper: **no compiling, developer tools, API key, or iPhone required**. GitHub's “Source code” archives are for developers; choose the `.dmg` asset to install the app.
+
+**Upgrading from 0.1.0?** Quit Ecobee Local and replace the app in Applications. Keep your existing Keychain pairing. If macOS asks for Keychain access, allow the updated app to reconnect.
 
 1. Download and open the `.dmg`.
 2. Drag **Ecobee Local.app** onto **Applications**, then eject the disk image.
 3. Open the app from Applications and allow Local Network access if prompted.
-4. Follow [Connect](#connect) below to pair your own thermostat using its HomeKit setup code. Your pairing stays in your Mac's Keychain.
+4. For a first installation, follow [Connect](#connect) or [authorize another Mac](#authorize-another-mac) from an existing Ecobee Local pairing.
 
 **Testing release:** this build is ad-hoc signed and has not been notarized by Apple. macOS may block its first launch. If you trust the downloaded app, Apple's supported process may offer **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. See [Apple's instructions](https://support.apple.com/102445); availability can depend on your Mac's policy. Do not disable Gatekeeper. Normal installation under standard Gatekeeper checks will require a future Developer ID signed and notarized release.
 
@@ -35,15 +37,15 @@ The experimental **Use an existing Apple Home** option appears only in builds th
 
 ## Authorize another Mac
 
-The current source adds **File → Authorize another Mac…** to share control from an already connected administrator Mac. The new Mac creates its own Keychain credentials; you exchange public request/approval files, compare verification codes, and explicitly approve access. The original pairing stays intact, and the administrator can revoke an additional Mac later.
+Choose **File → Authorize another Mac…** to share control from an already connected administrator Mac. The new Mac creates its own Keychain credentials; you exchange public request/approval files, compare verification codes, and explicitly approve access. The original pairing stays intact, and the administrator can revoke an additional Mac later.
 
-See the [setup and recovery guide](docs/AUTHORIZE-ANOTHER-MAC.md). This works with a direct Ecobee Local administrator pairing, not an accessory paired only through Apple Home. **The existing 0.1.0 testing DMG does not include this feature yet.**
+See the [setup and recovery guide](docs/AUTHORIZE-ANOTHER-MAC.md). This works with a direct Ecobee Local administrator pairing, not an accessory paired only through Apple Home.
 
 ## Local Comfort Settings
 
-The feature-branch build adds **File → Comfort Settings…** and a sidebar shortcut for editing the stored Home, Away, and Sleep heating/cooling temperatures over the local connection. It validates fresh readings, detects conflicting edits, and verifies each save. Custom comfort profiles and the weekly schedule remain managed through ecobee. See the [Comfort Settings guide](docs/COMFORT-SETTINGS.md).
+Open **File → Comfort Settings…** or use the sidebar to edit Home, Away, and Sleep heating and cooling temperatures locally. The editor checks for conflicting changes and verifies each save. Custom comfort profiles and the weekly schedule remain managed through ecobee. See the [Comfort Settings guide](docs/COMFORT-SETTINGS.md).
 
-This feature is not included in the existing 0.1.0 testing DMG. Saving an active profile may affect heating/cooling immediately; the editor does not select a profile or create a hold.
+Saving an active profile may affect heating or cooling immediately. The editor does not select a profile or create a hold.
 
 ## Features and limits
 
@@ -105,7 +107,7 @@ This build is locally ad-hoc signed, not notarized for public distribution. Deve
 bash scripts/build-dmg.sh
 ```
 
-This rebuilds the standalone ARM64 app, packages it with an Applications shortcut and installation instructions, verifies the compressed disk image, and writes `dist/Ecobee-Local-0.1.0-arm64.dmg` plus a `.sha256` checksum. The version comes from `Info.plist`. The current bundled runtime requires **macOS 26 or later and Apple Silicon (M1 or later)**. Recipients do not need Python or developer tools.
+This rebuilds the standalone ARM64 app, packages it with an Applications shortcut and installation instructions, verifies the compressed disk image, and writes `dist/Ecobee-Local-0.2.0-arm64.dmg` plus a `.sha256` checksum. The version comes from `Info.plist`. The current bundled runtime requires **macOS 26 or later and Apple Silicon (M1 or later)**. Recipients do not need Python or developer tools.
 
 To package a previously verified bundle without rebuilding, set `ECOBEE_DMG_APP` to its path. `ECOBEE_DMG_OUTPUT` overrides the output filename; existing output files are never overwritten. The script currently produces an **ad-hoc-signed testing build** and labels it accordingly. It does not sign with Developer ID, notarize, publish a GitHub release, or include local pairing data.
 
@@ -129,4 +131,4 @@ The `.gitignore` excludes compiled apps, build directories, Python environments 
 
 ## Second-controller proof of concept
 
-The `feature/second-controller-poc` branch tests authorizing a temporary independent controller through an existing Ecobee Local administrator pairing, without Apple Home or a paid developer membership. The live authentication/read/cleanup test passed on November 28, 2026; the original controller list and Keychain pairing were preserved. This is a developer probe, not yet an app feature. See [test operations, results, and interrupted-test recovery](docs/SECOND-CONTROLLER-POC.md).
+The `feature/second-controller-poc` branch tests authorizing a temporary independent controller through an existing Ecobee Local administrator pairing, without Apple Home or a paid developer membership. The live authentication/read/cleanup test passed on November 28, 2026; the original controller list and Keychain pairing were preserved. The developer probe is separate from the [Authorize another Mac](#authorize-another-mac) feature included in the app. See [test operations, results, and interrupted-test recovery](docs/SECOND-CONTROLLER-POC.md).

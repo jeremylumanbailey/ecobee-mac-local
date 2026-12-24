@@ -19,7 +19,7 @@ Requires **macOS 26 or later and an Apple Silicon Mac (M1 or later)**, plus a co
 
 **Timed fan runs require the app to remain open and the Mac awake on the home network.** Other Ecobee models are not yet live-tested; available controls depend on the characteristics their firmware exposes.
 
-![Screenshot](<image.png>)
+![Ecobee Local dashboard in demo mode showing the indoor temperature, heating and cooling targets, and fan timer controls](image.png)
 
 ## Connect
 
@@ -46,6 +46,8 @@ See the [setup and recovery guide](docs/AUTHORIZE-ANOTHER-MAC.md). This works wi
 Open **File → Comfort Settings…** or use the sidebar to edit Home, Away, and Sleep heating and cooling temperatures locally. The editor checks for conflicting changes and verifies each save. Custom comfort profiles and the weekly schedule remain managed through ecobee. See the [Comfort Settings guide](docs/COMFORT-SETTINGS.md).
 
 Saving an active profile may affect heating or cooling immediately. The editor does not select a profile or create a hold.
+
+<img src="docs/comfort-settings.png" width="700" alt="Comfort Settings editor in demo mode with separate heating and cooling controls for Home, Away, and Sleep">
 
 ## Features and limits
 

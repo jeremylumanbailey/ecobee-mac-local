@@ -2,7 +2,7 @@
 
 Ecobee Local can open a separate **Ecobee Apple Home** companion window for a thermostat already visible in Apple's Home app on this Mac. Apple supplies authorization and pairing. The companion never imports pairing keys, resets a thermostat, or changes Home membership. Direct pairing remains available for setups without Apple Home.
 
-The `v0.2.0-testing` DMG supports direct pairing and excludes the Apple Home companion. Compilation and automated checks do not establish live HomeKit compatibility. A provisioned build and a thermostat in Apple Home are required for live testing.
+The `v0.2.1-testing` DMG supports direct pairing and excludes the Apple Home companion. Compilation and automated checks do not establish live HomeKit compatibility. A provisioned build and a thermostat in Apple Home are required for live testing.
 
 ## User flow
 

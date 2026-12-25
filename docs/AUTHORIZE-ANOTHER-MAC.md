@@ -1,6 +1,6 @@
 # Authorize another Mac
 
-This feature lets a Mac already paired directly through Ecobee Local authorize another Mac without resetting the thermostat, copying its private pairing credentials, or using an iPhone or paid developer account. Install [Ecobee Local 0.2.0](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/tag/v0.2.0-testing) or later on both Macs.
+This feature lets a Mac already paired directly through Ecobee Local authorize another Mac without resetting the thermostat, copying its private pairing credentials, or using an iPhone or paid developer account. Both Macs need Ecobee Local 0.2.0 or later. [Download Ecobee Local 0.2.1](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/tag/v0.2.1-testing).
 
 It cannot take over an accessory that belongs only to Apple Home or another controller. The authorizing Mac must already have a working **administrator pairing**. An authorized additional Mac has thermostat-control access, including HVAC and fan controls, but cannot authorize other Macs.
 

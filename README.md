@@ -4,11 +4,11 @@ A native SwiftUI Mac app with an ARM64 local HomeKit helper. Built for a Smart T
 
 ## Download and install
 
-**[Download Ecobee Local 0.2.0 for Apple Silicon (.dmg)](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/download/v0.2.0-testing/Ecobee-Local-0.2.0-arm64.dmg)** · [Release notes and SHA-256 checksum](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/tag/v0.2.0-testing)
+**[Download Ecobee Local 0.2.1 for Apple Silicon (.dmg)](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/download/v0.2.1-testing/Ecobee-Local-0.2.1-arm64.dmg)** · [Release notes and SHA-256 checksum](https://github.com/jeremylumanbailey/ecobee-mac-local/releases/tag/v0.2.1-testing)
 
 Requires **macOS 26 or later and an Apple Silicon Mac (M1 or later)**, plus a compatible Ecobee thermostat on the same local network. Tested with Smart Thermostat Essential. The download includes the Python runtime and connection helper: **no compiling, developer tools, API key, or iPhone required**. GitHub's “Source code” archives are for developers; choose the `.dmg` asset to install the app.
 
-**Upgrading from 0.1.0?** Quit Ecobee Local and replace the app in Applications. Keep your existing Keychain pairing. If macOS asks for Keychain access, allow the updated app to reconnect.
+**Upgrading from an earlier version?** Quit Ecobee Local and replace the app in Applications. Keep your existing Keychain pairing. If macOS asks for Keychain access, allow the updated app to reconnect.
 
 1. Download and open the `.dmg`.
 2. Drag **Ecobee Local.app** onto **Applications**, then eject the disk image.
@@ -112,7 +112,7 @@ This build is locally ad-hoc signed, not notarized for public distribution. Deve
 bash scripts/build-dmg.sh
 ```
 
-This rebuilds the standalone ARM64 app, packages it with an Applications shortcut and installation instructions, verifies the compressed disk image, and writes `dist/Ecobee-Local-0.2.0-arm64.dmg` plus a `.sha256` checksum. The version comes from `Info.plist`. The current bundled runtime requires **macOS 26 or later and Apple Silicon (M1 or later)**. Recipients do not need Python or developer tools.
+This rebuilds the standalone ARM64 app, packages it with an Applications shortcut and installation instructions, verifies the compressed disk image, and writes `dist/Ecobee-Local-0.2.1-arm64.dmg` plus a `.sha256` checksum. The version comes from `Info.plist`. The current bundled runtime requires **macOS 26 or later and Apple Silicon (M1 or later)**. Recipients do not need Python or developer tools.
 
 To package a previously verified bundle without rebuilding, set `ECOBEE_DMG_APP` to its path. `ECOBEE_DMG_OUTPUT` overrides the output filename; existing output files are never overwritten. The script currently produces an **ad-hoc-signed testing build** and labels it accordingly. It does not sign with Developer ID, notarize, publish a GitHub release, or include local pairing data.
 

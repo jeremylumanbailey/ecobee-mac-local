@@ -15,10 +15,10 @@ struct ComfortSettingsView: View {
                     if dirty { confirmClose = true } else { model.closeComfortSettings() }
                 }.disabled(model.busy)
             }
-            Text("Edit the stored heating and cooling temperatures for Home, Away, and Sleep. Saving an active profile may change how your system operates immediately.")
+            Text("Changes to an active profile may take effect immediately. Saving doesn’t switch profiles or create a hold.")
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
-            Text("Custom comfort profiles and the weekly schedule are not available through this editor. Saving does not select a profile or create a hold.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Label("Your thermostat only shares Home, Away, and Sleep locally. Use the ecobee app to view or edit custom comfort settings and your weekly schedule.", systemImage: "info.circle")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 if model.demo { Label("Demo · no real changes", systemImage: "play.rectangle") }
                 else if !model.connected { Label("Disconnected · reconnect before editing", systemImage: "wifi.exclamationmark").foregroundStyle(.orange) }

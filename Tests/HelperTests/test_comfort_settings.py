@@ -61,6 +61,25 @@ class ParsingTests(unittest.TestCase):
         for code,expected in [(0,'home'),(1,'sleep'),(2,'away'),(3,None),(True,None),(100,None)]:
             data=inventory();data[0]['services'][1]['characteristics'][-1]['value']=code
             self.assertEqual(state(data)['activeProfile'],expected)
+            reading = helper.parse_accessories(data)['thermostats'][0]
+            self.assertEqual(reading.get('comfortMode'), 'temporary' if code == 3 else expected)
+            self.assertNotIn('comfortMode', reading['fields'])
+
+    def test_unreliable_mode_is_never_guessed_from_targets_or_timestamp(self):
+        for change in ['duplicate', 'missing', 'write-only', 'error', 'wrong-format']:
+            data = inventory()
+            chars = data[0]['services'][1]['characteristics']
+            mode = chars[-1]
+            if change == 'duplicate': chars.append(copy.deepcopy(mode))
+            if change == 'missing': chars.pop()
+            if change == 'write-only': mode['perms'] = ['pw']
+            if change == 'error': mode['status'] = -70402
+            if change == 'wrong-format': mode['format'] = 'bool'
+            chars.append(characteristic(50, helper.TIMER_INSPECTION_TYPES['holdEnd'],
+                                        '2035-01-03T00:00:00+00:00T', format='string'))
+            with self.subTest(change=change):
+                self.assertNotIn('comfortMode', helper.parse_accessories(data)['thermostats'][0])
+                self.assertIsNone(state(data)['activeProfile'])
 
 class ValidationTests(unittest.TestCase):
     def setUp(self):self.state=state();self.baseline={'heat':20.0,'cool':24.0}

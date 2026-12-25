@@ -24,6 +24,12 @@ public struct RoomSensor: Codable, Identifiable {
     public let temperature: Double?
     public let occupied: Bool?
 }
+/// A named comfort setting can be active on schedule or through a manual hold.
+public enum ComfortMode: String, Codable {
+    case home, away, sleep, temporary
+    public var profileName: String? { self == .temporary ? nil : rawValue.capitalized }
+}
+
 public struct LocalThermostat: Codable, Identifiable {
     public let id: String
     public let name: String
@@ -36,6 +42,7 @@ public struct LocalThermostat: Codable, Identifiable {
     public var cool: Double?
     public var fan: Double?
     public var fanState: Double?
+    public var comfortMode: ComfortMode?
     public var fanRunning: Bool? {
         switch fanState {
         case 2: return true
@@ -115,6 +122,6 @@ public enum DisplayUnit: String, CaseIterable, Identifiable {
 public enum PreviewData {
     public static var snapshot: HomeSnapshot { try! JSONDecoder().decode(HomeSnapshot.self, from: Data(json.utf8)) }
     private static let json = #"""
-    {"name":"My home","model":"Smart Thermostat Essential","firmware":"Demo","thermostats":[{"id":"1.10","name":"Living room","current":22.2,"humidity":43,"mode":3,"state":0,"fanState":2,"fan":0,"target":22,"heat":20,"cool":24,"fields":{"mode":{"aid":1,"iid":12,"format":"uint8","minimum":0,"maximum":3,"validValues":[0,1,2,3]},"target":{"aid":1,"iid":13,"format":"float","minimum":7,"maximum":32,"step":0.1},"heat":{"aid":1,"iid":14,"format":"float","minimum":7,"maximum":32,"step":0.1},"cool":{"aid":1,"iid":15,"format":"float","minimum":7,"maximum":32,"step":0.1},"resume":{"aid":1,"iid":17,"format":"bool"},"fan":{"aid":1,"iid":18,"format":"uint8","minimum":0,"maximum":100,"validValues":[0,100]}}}],"sensors":[]}
+    {"name":"My home","model":"Smart Thermostat Essential","firmware":"Demo","thermostats":[{"id":"1.10","name":"Living room","current":22.2,"humidity":43,"mode":3,"state":0,"fanState":2,"fan":0,"comfortMode":"home","target":22,"heat":20,"cool":24,"fields":{"mode":{"aid":1,"iid":12,"format":"uint8","minimum":0,"maximum":3,"validValues":[0,1,2,3]},"target":{"aid":1,"iid":13,"format":"float","minimum":7,"maximum":32,"step":0.1},"heat":{"aid":1,"iid":14,"format":"float","minimum":7,"maximum":32,"step":0.1},"cool":{"aid":1,"iid":15,"format":"float","minimum":7,"maximum":32,"step":0.1},"resume":{"aid":1,"iid":17,"format":"bool"},"fan":{"aid":1,"iid":18,"format":"uint8","minimum":0,"maximum":100,"validValues":[0,100]}}}],"sensors":[]}
     """#
 }

@@ -338,13 +338,17 @@ private struct ThermostatCard: View {
             }
             HStack {
                 if thermostat.fields["resume"] != nil {
-                    Button("Resume schedule") { Task { await model.write(["resume": true], thermostat: thermostat) }; edited = false }
-                        .disabled(!canControl)
+                    scheduleControl.disabled(!canControl)
                 }
                 Spacer()
                 if edited { Button("Discard") { sync() }.disabled(model.busy) }
                 Button("Apply changes") { apply() }
                     .buttonStyle(.borderedProminent).disabled(!canControl || !edited)
+            }
+            if let feedback = model.resumeFeedback, feedback.id == thermostat.id, model.connected || model.demo {
+                Label(feedback.message, systemImage: "calendar")
+                    .font(.callout).foregroundStyle(thermostat.comfortMode?.profileName == nil ? Color.orange : mint)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Text("Temperature changes create a hold. Its duration follows your thermostat’s settings. Controls shown depend on what your Ecobee exposes locally.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -358,6 +362,34 @@ private struct ThermostatCard: View {
         .onChange(of: model.lastUpdated) { _, _ in if !edited { sync() } }
         .onChange(of: model.connected) { _, connected in
             if connected { sync() } else { edited = false }
+        }
+    }
+    @ViewBuilder private var scheduleControl: some View {
+        switch model.scheduleControl(for: thermostat) {
+        case .offline:
+            Label("Schedule unavailable", systemImage: "calendar").foregroundStyle(.secondary)
+        case .resuming:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Resuming schedule…")
+            }
+        case .active(let name):
+            Menu {
+                Button("Resume schedule", action: resumeSchedule)
+            } label: {
+                Label("\(name) active", systemImage: "calendar")
+            }
+            .fixedSize()
+            .help("The thermostat reports \(name). If a hold is active, choose Resume schedule to clear it.")
+            .accessibilityHint("Open for Resume schedule")
+        case .resume:
+            Button("Resume schedule", systemImage: "calendar", action: resumeSchedule)
+                .help("Clear a hold and return to the thermostat’s schedule.")
+        }
+    }
+    private func resumeSchedule() {
+        Task {
+            if await model.resumeSchedule(for: thermostat), !edited { sync() }
         }
     }
     private func temperatureControl(_ title: String, field: String, value: Binding<Double>, color: Color) -> some View {

@@ -45,6 +45,9 @@ def parse_accessories(accessories):
                 firmware = info_value("52", firmware)
                 root_name = name
                 item = {"id": f"{aid}.{service['iid']}", "name": name, "fields": {}}
+                mode = comfort_settings.current_mode(service)
+                if mode is not None:
+                    item["comfortMode"] = mode
                 for field, kind in TYPES.items():
                     char = by_type(service, kind)
                     if not char:
@@ -81,7 +84,7 @@ def parse_accessories(accessories):
 TIMER_INSPECTION_TYPES = {
     "holdEnd": "1621F556-1367-443C-AF19-82AF018E99DE",
     "setHoldSchedule": "1B300BC2-CFFC-47FF-89F9-BD6CCF5F2853",
-    "currentComfort": "B7DDB9A3-54BB-4572-91D2-F1F5B0510F8C",
+    "currentComfort": comfort_settings.CURRENT_PROFILE,
     "fanRequested": TYPES["fan"],
     "fanReadback": "48F62AEC-4171-4B4A-8F0E-1EEB6708B3FB",
     "fanState": "AF", "fanTarget": "BF",
@@ -358,7 +361,17 @@ class Bridge:
             if any(r.get("status", 0) != 0 for r in results.values()):
                 raise ValueError("The thermostat rejected one or more changes. Refresh to check its current settings; some changes may have applied.")
             try:
-                return {"snapshot": await self.snapshot()}
+                latest = await self.snapshot()
+                if request["changes"].get("resume") is True:
+                    # A clear-hold write can be acknowledged before the mode updates.
+                    # Re-read only. Neither a timestamp nor the write-only command is a hold flag.
+                    for delay in (1, 2):
+                        selected = next((t for t in latest["thermostats"] if t["id"] == request["thermostatID"]), None)
+                        if not selected or selected.get("comfortMode") != "temporary":
+                            break
+                        await asyncio.sleep(delay)
+                        latest = await self.snapshot()
+                return {"snapshot": latest}
             except Exception:
                 return {"warning": "The command was accepted, but updated readings are unavailable. Refresh to confirm the current settings."}
         if command == "unpair":

@@ -162,6 +162,26 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         self.pairing.list_accessories_and_characteristics.side_effect = [accessories(), TimeoutError()]
         self.assertIn('warning', await self.bridge.command({'command':'write','thermostatID':'1.10','changes':{'target':23}}))
 
+    async def test_resume_rechecks_delayed_mode_without_repeating_write(self):
+        self.bridge.pairing = self.pairing
+
+        def reading(code):
+            data = accessories()
+            if code is not None:
+                data[0]['services'][1]['characteristics'].append(
+                    characteristic(40, helper.comfort_settings.CURRENT_PROFILE, code, format='uint8'))
+            return data
+
+        for codes, expected in [([1], 'sleep'), ([None], None), ([3, 0], 'home'),
+                                ([3, 3, 2], 'away'), ([3, 3, 3], 'temporary')]:
+            self.pairing.reset_mock()
+            self.pairing.list_accessories_and_characteristics.side_effect = [reading(3), *map(reading, codes)]
+            with self.subTest(codes=codes), patch.object(helper.asyncio, 'sleep', new_callable=AsyncMock) as delay:
+                result = await self.bridge.command({'command':'write','thermostatID':'1.10','changes':{'resume':True}})
+                self.assertEqual(result['snapshot']['thermostats'][0].get('comfortMode'), expected)
+                self.assertEqual(delay.await_count, len(codes) - 1)
+                self.pairing.put_characteristics.assert_awaited_once_with([(1, 17, True)])
+
     async def test_unpair_requires_confirmation_before_discarding_session(self):
         self.bridge.pairing = self.pairing
         self.pairing.remove_pairing.return_value = False

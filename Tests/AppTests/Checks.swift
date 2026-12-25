@@ -106,6 +106,8 @@ private final class FakeBrowser: NetServiceBrowser {
             f.helper.handler = { _, _ in
                 check(f.model.snapshot != nil && f.model.lastUpdated == old, "Cached screen is restored before live reply")
                 check(!f.model.connected && !f.model.canControl && f.model.isConnecting, "Cached capabilities cannot unlock controls")
+                check(f.model.snapshot?.thermostats.first?.comfortMode == nil && f.model.scheduleControl(for: thermostat) == .offline,
+                      "A cached profile never appears as current")
                 throw AppFailure("Offline fixture")
             }
             await f.model.start()
@@ -117,6 +119,59 @@ private final class FakeBrowser: NetServiceBrowser {
             f.helper.handler = nil
             await f.model.reconnect()
             check(f.model.canControl && f.model.lastUpdated == f.clock.date, "Only fresh authenticated readings unlock cached UI")
+        }
+        do {
+            let f = Fixture(); defer { f.cleanup() }
+            await f.model.start()
+            check(f.model.scheduleControl(for: thermostat) == .active("Home"), "A reported profile exposes the schedule menu")
+            f.model.hasUnsavedPairing = true
+            let blocked = await f.model.resumeSchedule(for: thermostat)
+            check(!blocked && f.helper.calls.count == 1, "Unsaved pairing blocks Resume")
+            f.model.hasUnsavedPairing = false
+            f.model.snapshot?.thermostats[0].comfortMode = .temporary
+            let manual = f.model.snapshot!.thermostats[0]
+            check(f.model.scheduleControl(for: manual) == .resume, "Temporary mode shows the direct Resume button")
+            f.helper.handler = { command, fields in
+                check(command == "write" && fields["thermostatID"] as? String == manual.id &&
+                      fields["changes"] as? [String: Bool] == ["resume": true], "Resume sends only the clear-hold command")
+                check(f.model.scheduleControl(for: manual) == .resuming && !f.model.canControl, "Pending Resume shows progress")
+                let duplicate = await f.model.resumeSchedule(for: manual)
+                check(!duplicate, "Double-clicking Resume cannot resend the command")
+                var fresh = PreviewData.snapshot
+                fresh.thermostats[0].comfortMode = .sleep
+                return reply(fresh)
+            }
+            let accepted = await f.model.resumeSchedule(for: manual)
+            check(accepted && f.helper.calls.count == 2 && f.model.resumingThermostatID == nil, "Resume completes once")
+            check(f.model.scheduleControl(for: f.model.snapshot!.thermostats[0]) == .active("Sleep")
+                  && f.model.resumeFeedback?.message == "Schedule resumed. Sleep is active.", "Readback reports the new active profile")
+            f.helper.handler = nil
+            await f.model.refresh()
+            check(f.model.resumeFeedback == nil, "A fresh reading retires old feedback")
+            await f.model.resumeSchedule(for: thermostat)
+            check(f.model.resumeFeedback?.message == "Resume accepted. Home is active.", "An unchanged named hold is not called confirmed")
+        }
+        for mode: ComfortMode? in [.temporary, nil] {
+            let f = Fixture(); defer { f.cleanup() }
+            await f.model.start()
+            var state = PreviewData.snapshot
+            state.thermostats[0].comfortMode = mode
+            f.helper.handler = { _, _ in reply(state) }
+            await f.model.resumeSchedule(for: thermostat)
+            check(f.model.scheduleControl(for: state.thermostats[0]) == .resume &&
+                  f.model.resumeFeedback?.message.contains("hasn’t confirmed") == true, "Unconfirmed readback keeps Resume available")
+        }
+        for warning in [true, false] {
+            let f = Fixture(); defer { f.cleanup() }
+            await f.model.start()
+            f.helper.handler = { _, _ in
+                if warning { return ["warning": "Readback unavailable"] }
+                throw AppFailure("Synthetic write failure")
+            }
+            let accepted = await f.model.resumeSchedule(for: thermostat)
+            check(!accepted && f.model.resumingThermostatID == nil && f.model.resumeFeedback == nil &&
+                  f.model.scheduleControl(for: thermostat) == .offline, "A lost reply cannot claim schedule success")
+            check(warning ? f.model.notice != nil : f.model.error != nil, "Write failure or warning remains visible")
         }
         for mode in ["missing", "mismatch", "corrupt", "expired"] {
             let f = Fixture(); defer { f.cleanup() }
@@ -242,7 +297,9 @@ private final class FakeBrowser: NetServiceBrowser {
             check(f.model.snapshot?.thermostats[0].fanRunning == true && f.helper.calls.isEmpty, "Demo writes update simulated readings only")
             await f.model.setFan(on: false, thermostat: thermostat)
             check(f.model.snapshot?.thermostats[0].fanRunning == false, "Demo stop respects simulated HVAC state")
-            _ = await f.model.write(["resume": true], thermostat: thermostat)
+            check(f.model.snapshot?.thermostats[0].comfortMode == .temporary, "Demo temperature change enables Resume")
+            await f.model.resumeSchedule(for: thermostat)
+            check(f.model.snapshot?.thermostats[0].comfortMode == .home && f.helper.calls.isEmpty, "Demo Resume restores profile locally")
             check(f.model.snapshot?.thermostats[0].mode == 3, "Demo schedule resume restores sample settings")
             check(f.preferences.data(forKey: "lastHomeSnapshot.v1") == nil, "Demo never persists a real startup snapshot")
             let beforeRefresh = f.clock.date

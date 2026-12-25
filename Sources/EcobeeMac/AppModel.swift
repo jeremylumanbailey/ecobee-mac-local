@@ -23,6 +23,8 @@ import LocalCore
     @Published var timerDiagnostics: String?
     @Published var showTimerDiagnostics = false
     @Published private(set) var fanRun: FanRun?
+    @Published private(set) var resumingThermostatID: String?
+    @Published private(set) var resumeFeedback: (id: String, message: String)?
     @Published private(set) var fanFeedback: FanFeedback?
     private var nextFanFeedbackRead = Date.distantPast
     @Published var unitRaw: String { didSet { preferences.set(unitRaw, forKey: "temperatureUnit") } }
@@ -184,16 +186,54 @@ import LocalCore
             catch { connected = false; throw error }
         }
     }
+    /// A named comfort mode is a reading, not proof that there is no manual hold.
+    enum ScheduleControl: Equatable {
+        case offline, resuming, resume, active(String)
+    }
+
+    func scheduleControl(for thermostat: LocalThermostat) -> ScheduleControl {
+        guard connected || demo else { return .offline }
+        if resumingThermostatID == thermostat.id { return .resuming }
+        if let name = thermostat.comfortMode?.profileName { return .active(name) }
+        return .resume
+    }
+
+    @discardableResult
+    func resumeSchedule(for thermostat: LocalThermostat) async -> Bool {
+        guard canControl, let current = snapshot?.thermostats.first(where: { $0.id == thermostat.id }),
+              current.fields["resume"] != nil else { return false }
+        resumingThermostatID = current.id
+        defer { resumingThermostatID = nil }
+        guard await write(["resume": true], thermostat: current), connected || demo else { return false }
+        // The inline result replaces the generic write notification.
+        notice = nil
+        let mode = snapshot?.thermostats.first(where: { $0.id == current.id })?.comfortMode
+        let message: String
+        if let name = mode?.profileName {
+            message = current.comfortMode == .temporary
+                ? "Schedule resumed. \(name) is active."
+                : "Resume accepted. \(name) is active."
+        } else {
+            message = "Resume accepted. The thermostat hasn’t confirmed a scheduled profile."
+        }
+        resumeFeedback = (current.id, message)
+        return true
+    }
+
     @discardableResult
     func write(_ changes: [String: Any], thermostat: LocalThermostat) async -> Bool {
         var accepted = false
         await perform {
+            resumeFeedback = nil
             if demo {
                 guard let index = snapshot?.thermostats.firstIndex(where: { $0.id == thermostat.id }) else { return }
                 if let value = changes["mode"] as? Double { snapshot?.thermostats[index].mode = value }
                 if let value = changes["target"] as? Double { snapshot?.thermostats[index].target = value }
                 if let value = changes["heat"] as? Double { snapshot?.thermostats[index].heat = value }
                 if let value = changes["cool"] as? Double { snapshot?.thermostats[index].cool = value }
+                if changes.keys.contains(where: { ["heat", "cool", "target"].contains($0) }) {
+                    snapshot?.thermostats[index].comfortMode = .temporary
+                }
                 if let value = changes["fan"] as? Int {
                     let hvacActive = [1.0, 2.0].contains(snapshot?.thermostats[index].state ?? 0)
                     snapshot?.thermostats[index].fan = Double(value)
@@ -574,11 +614,12 @@ import LocalCore
     }
     func exitDemo() {
         fanRun = nil; fanFeedback = nil
-        demo = false; snapshot = nil; lastUpdated = nil; notice = nil; error = nil
+        demo = false; snapshot = nil; lastUpdated = nil; notice = nil; error = nil; resumeFeedback = nil
     }
     private func accept(_ result: [String: Any]) throws {
         guard let value = result["snapshot"] else { throw AppFailure("The thermostat returned no readings.") }
         snapshot = try decode(HomeSnapshot.self, value)
+        resumeFeedback = nil
         lastUpdated = now(); connected = true
         updateFanFeedbackReading()
         if !demo, !hasUnsavedPairing, let accessoryID, let snapshot, let lastUpdated,

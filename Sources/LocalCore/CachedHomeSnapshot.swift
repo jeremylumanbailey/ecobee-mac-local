@@ -11,9 +11,13 @@ public struct CachedHomeSnapshot: Codable {
         version = 1
         self.accessoryID = accessoryID.lowercased()
         self.savedAt = savedAt
-        // Occupancy history is unnecessary for a startup preview.
+        // Occupancy and active profile history are unnecessary for a startup preview.
         self.snapshot = HomeSnapshot(name: snapshot.name, model: snapshot.model, firmware: snapshot.firmware,
-            thermostats: snapshot.thermostats, sensors: snapshot.sensors.map {
+            thermostats: snapshot.thermostats.map {
+                var reading = $0
+                reading.comfortMode = nil
+                return reading
+            }, sensors: snapshot.sensors.map {
                 RoomSensor(id: $0.id, name: $0.name, temperature: $0.temperature, occupied: nil)
             })
     }

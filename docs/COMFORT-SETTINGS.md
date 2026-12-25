@@ -8,11 +8,17 @@ Saving changes the stored comfort temperatures. If that profile is active, this 
 
 ## Availability and limits
 
-- Only the Home, Away, and Sleep temperature pairs have known local characteristics in this implementation. Custom comfort profiles and the weekly timetable cannot be edited here. Continue managing those through ecobee or the thermostat itself.
+- The Smart Thermostat Essential inspected here exposed stored heating and cooling targets only for Home, Away, and Sleep. It exposed no additional profile names or target pairs for custom settings. Use the ecobee app to edit those profiles and the weekly timetable. Changing the live targets would create a hold and would leave the stored custom profile unchanged.
 - Missing, duplicate, unreadable, unsupported-unit, or read-only characteristics are shown as unavailable or read-only. Saving requires fresh readable heating/cooling values and usable device-reported limits for each changed field.
 - The current sheet targets the first thermostat service displayed by the paired accessory. One Smart Thermostat Essential with one thermostat service has been live inspected; other models and firmware require validation.
 - Drafts and comfort readings stay in memory and are separate from the main screen's startup cache. No new credentials, exports, cloud services, or background schedule runner are introduced.
 - “Active at last read” describes the thermostat's report at the time of the last comfort read. It is not a continuously monitored indicator.
+
+## Resuming the schedule
+
+The dashboard shows a calendar menu such as **Sleep active** for a named profile. A manual hold can use that same profile. Open the menu and choose **Resume schedule** to clear a hold. If the thermostat reports temporary mode or no recognizable profile, the action appears directly as a button.
+
+While the request is in progress, the dashboard shows **Resuming schedule…**. The app sends one command. If the first reading still shows temporary mode, it checks up to twice more. A transition from temporary mode to a named profile after an accepted command is the app’s signal for **Schedule resumed**. Otherwise it reports acceptance and the available readback. The thermostat has no separate readable hold flag. The next event time alone cannot distinguish a schedule change from a hold deadline.
 
 ## Save verification and recovery
 

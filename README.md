@@ -62,6 +62,7 @@ Saving an active profile may affect heating or cooling immediately. The editor d
 - Menu-bar reading, automatic local refresh every 20 seconds, reconnect after connection loss, and an isolated demo mode.
 - Startup restores one last-known screen for the saved pairing, with dimmed readings, their original date/time, and an animated connection card. Controls remain disabled until authenticated fresh readings arrive. Offline operation shows a reconnect action. Saved-thermostat discovery proceeds as soon as a matching Bonjour result resolves instead of always waiting seven seconds; initial pairing discovery still scans the full window. Reduce Motion uses a static connection indicator.
 - Temperature edits require clicking Apply changes. Failed or timed-out writes are not automatically retried.
+- When the thermostat reports Home, Away, or Sleep, the calendar menu shows the active profile. Choose **Resume schedule** from that menu to clear a hold. For a temporary or unknown profile, **Resume schedule** appears as a button. A named profile can also be held manually, so its name alone cannot confirm the schedule is running.
 - Temperature holds use the thermostat’s own behavior/preferences. Schedule editing, vacations, eco+ configuration, remote cloud control and historical charts are not implemented.
 - Works while the Mac is awake and the app is running. The thermostat continues its own schedule while the app is closed or the Mac sleeps.
 - One paired thermostat per app installation; all thermostat services and sensors exposed by it can be displayed.

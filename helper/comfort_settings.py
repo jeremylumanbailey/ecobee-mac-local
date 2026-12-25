@@ -46,6 +46,18 @@ def field(service, aid, kind):
     return result
 
 
+def current_mode(service):
+    """Only the three named modes identify stored profiles. Code 3 is not a profile ID."""
+    codes = [c for c in service.get('characteristics', []) if normalized(c['type']) == CURRENT_PROFILE]
+    if len(codes) != 1:
+        return None
+    char = codes[0]
+    if (char.get('status', 0) != 0 or 'pr' not in char.get('perms', [])
+            or char.get('format') != 'uint8' or type(char.get('value')) is not int):
+        return None
+    return {0: 'home', 1: 'sleep', 2: 'away', 3: 'temporary'}.get(char['value'])
+
+
 def parse(accessories, thermostat_id):
     matches = [(a, s) for a in accessories for s in a.get('services', [])
                if normalized(s['type']) == THERMOSTAT and f"{a['aid']}.{s['iid']}" == thermostat_id]
@@ -55,13 +67,9 @@ def parse(accessories, thermostat_id):
     profiles = [{'id': key, 'name': name, 'heat': field(service, accessory['aid'], heat),
                  'cool': field(service, accessory['aid'], cool)}
                 for key, (name, heat, cool) in PROFILE_TYPES.items()]
-    codes = [c for c in service.get('characteristics', []) if normalized(c['type']) == CURRENT_PROFILE]
-    active = None
-    if len(codes) == 1:
-        char = codes[0]
-        if char.get('status', 0) == 0 and 'pr' in char.get('perms', []) and type(char.get('value')) is int:
-            active = {0: 'home', 1: 'sleep', 2: 'away'}.get(char['value'])
-    return {'thermostatID': thermostat_id, 'profiles': profiles, 'activeProfile': active}
+    mode = current_mode(service)
+    return {'thermostatID': thermostat_id, 'profiles': profiles,
+            'activeProfile': mode if mode in PROFILE_TYPES else None}
 
 
 async def read(pairing, thermostat_id):
